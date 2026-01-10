@@ -1,0 +1,1 @@
+from math import pow,log2,log10;calc=lambda b:((v:=float(b.get('amount',0))),max(0,(10*log2((float(b.get('maxwithdraw',0))if float(b.get('maxwithdraw',0))>0 else 3776)+1)*(1+.2*log10(v+1)))/(pow(max(1,max(float(b.get('minwithdraw',0)),v*float(b.get('rollover',0)))/v),1.25)*(1+float(b.get('rollover',0))/20))))[1]if float(b.get('amount',0))>0 else 0

@@ -1,0 +1,1 @@
+import requests as r,config as c,cloudscraper;S=lambda:(s:=cloudscraper.create_scraper(),s.headers.update({'User-Agent':c.UA}),s)[2];G=lambda s,u:s.get(u,timeout=c.TO).text;P=lambda s,u,d:s.post(u,data=d).json()

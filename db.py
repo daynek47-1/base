@@ -1,0 +1,4 @@
+import sqlite3 as s;C=lambda:s.connect('base.db')
+def I():
+ with C()as c:c.executescript("CREATE TABLE IF NOT EXISTS t(u TEXT PRIMARY KEY,m,p,g,a INT DEFAULT 1,ts DATETIME);CREATE TABLE IF NOT EXISTS b(uid TEXT PRIMARY KEY,eid,u,v REAL,pv REAL,w REAL,c REAL,t,raw,h,s1 DATETIME DEFAULT CURRENT_TIMESTAMP,sl DATETIME);CREATE TABLE IF NOT EXISTS s(uid,u,ck BLOB,ua,ip,ok INT DEFAULT 1,PRIMARY KEY(uid,u));CREATE TABLE IF NOT EXISTS m(rid,ts DATETIME DEFAULT CURRENT_TIMESTAMP,dur REAL,cnt INT,new INT,spv REAL,err INT);CREATE TABLE IF NOT EXISTS l(id INTEGER PRIMARY KEY,ts DATETIME DEFAULT CURRENT_TIMESTAMP,lvl,src,msg)")
+Q=lambda q,a=():(x:=C(),c:=x.cursor(),c.execute(q,a),x.commit(),c.fetchall())[4]

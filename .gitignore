@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.db
+*.csv
+st/
+debug.html
+raw.json
+config.ini
+urls.txt.bak
+fetch_debug.py
+test_parser.py
+bare_minimum_api.py
+export_bonuses.py
+export_full_db.py
