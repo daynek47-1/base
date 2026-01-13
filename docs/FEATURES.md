@@ -49,3 +49,17 @@ This document outlines the core features of the application, which have been dev
 
 ### 10. URL Discovery (`dev/11_discovery`)
 - **Crawler:** `discover.py` scans seed affiliate sites to find and extract new casino mirror URLs.
+
+## Fundamental Core Features
+
+### 11. Perceived Value Algorithm (PV)
+- **Logic:** A sophisticated formula in `filter.py` that ranks bonuses based on amount, rollover, withdrawal limits, and "toughness".
+- **Math:** Uses logarithmic scaling for rewards and exponential penalties for difficult terms to prioritize "beatabale" bonuses.
+
+### 12. Error Snapshotting & Diagnostics
+- **Automated Debugging:** When specific errors (E201, E202, E302, E303) occur, the system automatically saves a raw HTML snapshot of the page to `data/debug/`.
+- **Purpose:** Allows for post-mortem analysis of layout changes, Cloudflare blocks, or broken sessions without needing to reproduce the error live.
+
+### 13. Network & Proxy Resilience
+- **Cloudscraper:** Bypasses basic bot protections using `cloudscraper` (via `network.py`).
+- **Proxy Support:** Automatically loads proxies from `in/proxies.txt` if available, allowing for IP rotation and anonymous scraping.
