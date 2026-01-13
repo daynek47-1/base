@@ -1,6 +1,6 @@
 import network as n,parser as p,auth as a,api,models as m,io_manager as io,config as c,filter as f,db,json,time,random,ui,csv,datetime,threading,concurrent.futures,os,network_health as nh,web_server,requests,shutil,sys
 
-def worker(tasks, worker_id, stats, locks, N, ip_score):
+def worker(tasks, worker_id, stats, locks, N, ip_score, save_raw):
  s=n.S();tmp_path=f'data/tmp_{worker_id}.csv';io.CSV_INIT(m.H,tmp_path)
  for u,l,pw in tasks:
   with locks['idx']:stats['idx']+=1;curr_idx=stats['idx']
@@ -21,6 +21,16 @@ def worker(tasks, worker_id, stats, locks, N, ip_score):
    except: # Session might be stale despite TTL
     ud=a.login(s,ep,l,pw,mid);io.S(l,u,s.cookies,ud)
     r=api.fetch_data(s,ep,mid,ud.get('token'),ud.get('id'))
+   
+   if save_raw:
+    try:
+     os.makedirs('data/raw_responses', exist_ok=True)
+     ts_slug = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+     u_slug = u.replace('https://','').replace('/','_')
+     with open(f'data/raw_responses/{ts_slug}_{u_slug}.json', 'w', encoding='utf-8') as f_raw:
+      json.dump(r, f_raw, indent=2)
+    except: pass
+
    B=r.get('data',{}).get('bonus',[])+r.get('data',{}).get('promotions',[])
    site_b=len(B);is_exp=False
    for b in B:
@@ -86,6 +96,7 @@ if __name__=="__main__":
    ui.VERBOSITY = "med"
  db.I();io.CSV_INIT(m.H)
  threading.Thread(target=web_server.start_server, daemon=True).start()
+ save_raw = "--save-raw" in sys.argv or "-sr" in sys.argv
  try:
   us,ax=c.parse();all_tasks=[(u,l,pw)for l,pw in ax for u in us];N=len(all_tasks)
   stats={'idx':0,'suc':0,'fail':0,'tot':0};locks={'idx':threading.Lock(),'stats':threading.Lock()}
@@ -95,7 +106,7 @@ if __name__=="__main__":
   num_workers = min(num_workers, N)
   chunks=[all_tasks[i::num_workers]for i in range(num_workers)]
   with concurrent.futures.ThreadPoolExecutor(max_workers=num_workers)as executor:
-   futures=[executor.submit(worker,chunks[i],i,stats,locks,N,ip_score)for i in range(num_workers)]
+   futures=[executor.submit(worker,chunks[i],i,stats,locks,N,ip_score,save_raw)for i in range(num_workers)]
    concurrent.futures.wait(futures)
   # Merge
   for i in range(num_workers):
