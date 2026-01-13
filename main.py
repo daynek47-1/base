@@ -81,6 +81,15 @@ def worker(tasks, worker_id, stats, locks, N, ip_score, save_raw):
    ui.update({'index':curr_idx,'successes':stats['suc'],'failures':curr_fail,'total_bonuses':stats['tot'],'site_url':u,'status_message':f'E{ec}','site_bonuses_gt_zero':0,'N':N,'elapsed':el,'ip_score':ip_score,'error_details':es})
 
 if __name__=="__main__":
+ if "-h" in sys.argv or "--help" in sys.argv:
+  print("Usage: python main.py [OPTIONS]")
+  print("\nOptions:")
+  print("  -v, --verbose [LEVEL]  Set verbosity level: min, med, max (default: min).")
+  print("                         If flag is used without level, defaults to med.")
+  print("  -r, --raw              Save full raw API responses to data/raw_responses/.")
+  print("  -h, --help             Show this help message and exit.")
+  sys.exit(0)
+
  ui.VERBOSITY = "min"
  if "-v" in sys.argv:
   idx = sys.argv.index("-v")
