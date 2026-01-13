@@ -1,0 +1,11 @@
+/data/data/com.termux/files/home/scr/69/base/dev/07_session_persistence/review_test.py:19: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  assert (datetime.datetime.utcnow() - ts).total_seconds() < 21600
+/data/data/com.termux/files/home/scr/69/base/dev/07_session_persistence/review_test.py:27: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  assert (datetime.datetime.utcnow() - ts2).total_seconds() > 21600
+Testing Session Persistence...
+Saving session...
+Session 1 ts: 2026-01-11 08:17:39
+Session 1 is valid (TTL test)
+Simulating expired session...
+Session 2 is expired as expected
+All session tests passed!

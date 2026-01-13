@@ -1,0 +1,6 @@
+Testing Expiry Extraction...
+Text: Valid until: 2026-01-20 -> Found: 2026-01-20 (Expected: 2026-01-20)
+Text: Ends: 15/01 -> Found: 2026-01-15 (Expected: 2026-01-15)
+Text: Bonus expires on 10/02/2026 -> Found: 2026-02-10 (Expected: 2026-02-10)
+Text: No date here -> Found: None (Expected: None)
+All tests passed!

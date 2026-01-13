@@ -1,0 +1,10 @@
+Inserting mock data...
+Testing search...
+
+Test 1: Search for 'Welcome'
+Found: {"name": "Welcome Bonus", "desc": "100% up to $100"}
+
+Test 2: Search for 'Reload' with PV >= 60
+Found: {"name": "Reload Super", "desc": "50% reload for VIP"} (PV: 80.0)
+
+All search tests passed!

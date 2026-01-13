@@ -1,0 +1,6 @@
+Testing Multi-Threaded Workers...
+💚 001 001/001 100% 0:00:00|19:12 💚 DONE ✅ a.com
+💚 002 001/002 100% 0:00:00|19:12 💚 DONE ✅ b.com
+💚 003 001/003 100% 0:00:00|19:12 💚 DONE ✅ c.com
+Final Stats: {'idx': 3, 'suc': 3, 'fail': 0, 'tot': 3}
+All tests passed!

@@ -1,0 +1,7 @@
+Testing URL Discovery...
+Crawling https://seed.com...
+Found 1 new URLs. Saved to data/staging_urls.txt
+Staging content:
+https://new-casino-1.com
+
+All discovery tests passed!

@@ -1,0 +1,21 @@
+Testing IP Health UI Integration...
+
+Scenario: Green/Clean (Score: 0)
+🟢 CLN 💚 001 005/010 100% 0:00:22|19:15 💚 DONE ✅ 
+health-test.com
+
+Scenario: Yellow/Clean (Score: 20)
+🟡 CLN 💚 001 005/010 100% 0:00:22|19:15 💚 DONE ✅ 
+health-test.com
+
+Scenario: Orange/Warning (Score: 50)
+🟠 WRN 💚 001 005/010 100% 0:00:22|19:15 💚 DONE ✅ 
+health-test.com
+
+Scenario: Red/Blocked (Score: 90)
+🔴 BLK 💚 001 005/010 100% 0:00:22|19:15 💚 DONE ✅ 
+health-test.com
+
+Scenario: White/Unknown (Score: -1)
+⚪ UNK 💚 001 005/010 100% 0:00:22|19:15 💚 DONE ✅ 
+health-test.com
