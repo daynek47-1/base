@@ -11,12 +11,17 @@ These updates focus on making the current feature set smarter, more robust, and 
     *   **Tech:** Implement Levenshtein distance matching on bonus names.
 
 2.  **IP Health v2 (Auto-Healing)**
-    *   **Goal:** actively fix bad IP scores.
-    *   **Tech:** If `IP Score > 50`, trigger Termux API to toggle Airplane Mode (requires root/API) or rotate the specific proxy used.
+    *   **Goal:** Active defense. Instead of just "Warning" you about a bad IP, the system fixes it.
+    *   **Tech:**
+        *   **Proxy Rotation:** If `IP Score > 50`, the current proxy is marked "cooldown" and the network module forces a switch to the next available proxy immediately.
+        *   **Mobile IP Reset (Termux):** If running on 4G/5G without proxies, it calls `termux-api` or `adb shell` to toggle Airplane Mode ON/OFF. This forces the carrier to assign a fresh, clean IP address automatically.
 
-3.  **Web Dashboard v2 (Command & Control)**
-    *   **Goal:** Turn the passive monitor into an active controller.
-    *   **Tech:** Add WebSocket listeners for "Stop", "Pause", and "Restart" buttons on the web UI.
+3.  **Web Dashboard v2 (Full Remote Control)**
+    *   **Goal:** Complete management without needing SSH.
+    *   **Tech:**
+        *   **Control:** Stop/Pause/Restart buttons.
+        *   **Config Editor:** A UI form to edit `config.ini` settings (Delays, User Agents, API Keys) directly from the browser.
+        *   **Live Preview:** View the `latest.html` snapshot in a browser modal.
 
 4.  **Priority Engine v2 (Dynamic Decay)**
     *   **Goal:** Stop wasting time on "dead" high-priority sites.
