@@ -88,6 +88,9 @@ if __name__=="__main__":
   print("                         If flag is used without level, defaults to med.")
   print("  -r, --raw              Save full raw API responses to data/raw_responses/.")
   print("  -h, --help             Show this help message and exit.")
+  print("\nUtilities:")
+  print("  search.py              Global bonus search engine.")
+  print("  discover.py            URL discovery crawler.")
   sys.exit(0)
 
  ui.VERBOSITY = "min"

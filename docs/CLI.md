@@ -16,7 +16,31 @@ python main.py [OPTIONS]
 | `--verbose [LEVEL]` | `-v [LEVEL]` | Set the output verbosity level. |
 | `--raw` | `-r` | Save full raw API JSON responses. |
 
-### Verbosity Levels
+## Global Search (`search.py`)
+
+Search through the database for bonuses using Full-Text Search (FTS5).
+
+```bash
+python search.py "query" [--pv MIN_PV]
+```
+
+- **query**: Search string (e.g., "welcome", "free spins").
+- `--pv`: (Optional) Minimum Perceived Value threshold.
+
+## URL Discovery (`discover.py`)
+
+Crawl seed websites to find new casino URLs.
+
+```bash
+python discover.py
+```
+
+- **Output**: Saves new URLs to `data/staging_urls.txt`.
+
+## Internal Modes (main.py)
+
+- **Discovery Mode**: Triggered randomly (10% chance) unless URLs are sorted by priority. It shuffles the target URL list.
+
 
 The `--verbose` (or `-v`) option controls the amount of detail printed to the console during execution.
 
