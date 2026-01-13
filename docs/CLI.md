@@ -15,6 +15,7 @@ python main.py [OPTIONS]
 | `--help` | `-h` | Display the help message and exit. |
 | `--verbose [LEVEL]` | `-v [LEVEL]` | Set the output verbosity level. |
 | `--raw` | `-r` | Save full raw API JSON responses. |
+| `--shuffle` | `-s` | Force random task execution order. |
 
 ## Global Search (`search.py`)
 
@@ -39,7 +40,7 @@ python discover.py
 
 ## Internal Modes (main.py)
 
-- **Discovery Mode**: Triggered randomly (10% chance) unless URLs are sorted by priority. It shuffles the target URL list.
+- **Shuffle Mode**: Triggered by `-s`/`--shuffle` or randomly (10% chance). It randomizes the execution order instead of prioritizing high-value targets. This helps avoid "hotspots" and ensures broader coverage over time.
 
 
 The `--verbose` (or `-v`) option controls the amount of detail printed to the console during execution.

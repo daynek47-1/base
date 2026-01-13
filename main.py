@@ -87,10 +87,11 @@ if __name__=="__main__":
   print("  -v, --verbose [LEVEL]  Set verbosity level: min, med, max (default: min).")
   print("                         If flag is used without level, defaults to med.")
   print("  -r, --raw              Save full raw API responses to data/raw_responses/.")
+  print("  -s, --shuffle          Force random execution order (overrides priority).")
   print("  -h, --help             Show this help message and exit.")
   print("\nUtilities:")
   print("  search.py              Global bonus search engine.")
-  print("  discover.py            URL discovery crawler.")
+  print("  discover.py            URL discovery crawler (finds NEW sites).")
   sys.exit(0)
 
  ui.VERBOSITY = "min"
@@ -109,8 +110,9 @@ if __name__=="__main__":
  db.I();io.CSV_INIT(m.H)
  threading.Thread(target=web_server.start_server, daemon=True).start()
  save_raw = "--raw" in sys.argv or "-r" in sys.argv
+ shuffle_mode = "--shuffle" in sys.argv or "-s" in sys.argv
  try:
-  us,ax=c.parse();all_tasks=[(u,l,pw)for l,pw in ax for u in us];N=len(all_tasks)
+  us,ax=c.parse(force_shuffle=shuffle_mode);all_tasks=[(u,l,pw)for l,pw in ax for u in us];N=len(all_tasks)
   stats={'idx':0,'suc':0,'fail':0,'tot':0};locks={'idx':threading.Lock(),'stats':threading.Lock()}
   ip_score, _ = nh.check_ip_health(c.IP_KEY)
   proxies = c.get_proxies()
