@@ -96,7 +96,7 @@ if __name__=="__main__":
    ui.VERBOSITY = "med"
  db.I();io.CSV_INIT(m.H)
  threading.Thread(target=web_server.start_server, daemon=True).start()
- save_raw = "--save-raw" in sys.argv or "-sr" in sys.argv
+ save_raw = "--raw" in sys.argv or "-r" in sys.argv
  try:
   us,ax=c.parse();all_tasks=[(u,l,pw)for l,pw in ax for u in us];N=len(all_tasks)
   stats={'idx':0,'suc':0,'fail':0,'tot':0};locks={'idx':threading.Lock(),'stats':threading.Lock()}
