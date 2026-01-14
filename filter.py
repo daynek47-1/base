@@ -1,7 +1,7 @@
 import re,datetime,db,hashlib;from math import pow,log2,log10
 from deduplication import is_fuzzy_match
 
-def is_fuzzy_duplicate(new_name, existing_names, threshold=0.85):
+def is_fuzzy_duplicate(new_name, existing_names, threshold=0.80):
     """
     Checks if new_name is a fuzzy duplicate of any name in existing_names.
     Returns the matching existing name if found, else None.

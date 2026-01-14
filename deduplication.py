@@ -32,7 +32,7 @@ def calculate_similarity(s1, s2):
     """
     return difflib.SequenceMatcher(None, clean_name(s1), clean_name(s2)).ratio()
 
-def is_fuzzy_match(s1, s2, threshold=0.85):
+def is_fuzzy_match(s1, s2, threshold=0.80):
     """
     Returns True if the similarity between two strings is above the threshold
     AND they don't have conflicting numbers or roman numerals.
