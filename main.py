@@ -1,5 +1,46 @@
 import network as n,parser as p,auth as a,api,models as m,io_manager as io,config as c,filter as f,db,json,time,random,ui,csv,datetime,threading,concurrent.futures,os,network_health as nh,web_server,requests,shutil,sys
 
+def process_bonus_deduplication(bonus, merchant_name, site_url, fp, pv, ex):
+    """
+    Handles deduplication logic including exact fingerprint match and fuzzy name matching.
+    Returns existing uid if merged, None if new.
+    """
+    # 1. Exact Fingerprint Match
+    existing = db.Q("SELECT uid, mirrors FROM b WHERE fp=?", (fp,))
+    if existing:
+        uid, mirrors = existing[0]
+        if site_url not in str(mirrors):
+            new_mirrors = f"{mirrors},{site_url}"
+            db.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (new_mirrors, uid))
+        return uid
+
+    # 2. Fuzzy Name Match (scoped to merchant)
+    # Fetch all existing bonus names for this merchant to compare against
+    # We select name, uid, mirrors. 
+    # Note: This query might be heavy if a merchant has thousands of bonuses. 
+    # Optimization: Select only active/recent bonuses if needed.
+    existing_bonuses = db.Q("SELECT name, uid, mirrors FROM b WHERE mname=?", (merchant_name,))
+    existing_names = [row[0] for row in existing_bonuses if row[0]]
+    
+    fuzzy_match_name = f.is_fuzzy_duplicate(bonus.get('name'), existing_names)
+    
+    if fuzzy_match_name:
+        # Find the record for this name
+        # In case of duplicates (shouldn't happen with unique constraint, but safe to filter)
+        match_record = next((row for row in existing_bonuses if row[0] == fuzzy_match_name), None)
+        if match_record:
+            uid, mirrors = match_record[1], match_record[2]
+            if site_url not in str(mirrors):
+                new_mirrors = f"{mirrors},{site_url}"
+                db.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (new_mirrors, uid))
+            return uid
+
+    # 3. No Match - Insert New
+    uid = f"{site_url}|{bonus.get('id')}"
+    db.Q("REPLACE INTO b(uid,eid,u,v,pv,raw,exp,fp,mirrors,sl,mname,name)VALUES(?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?,?)",
+         (uid, bonus.get('id'), site_url, bonus.get('amount',0), pv, json.dumps(bonus), ex.isoformat() if ex else None, fp, site_url, merchant_name, bonus.get('name')))
+    return None
+
 def worker(tasks, worker_id, stats, locks, N, ip_score, save_raw):
  s=n.S();tmp_path=f'data/tmp_{worker_id}.csv';io.CSV_INIT(m.H,tmp_path)
  for u,l,pw in tasks:
@@ -36,15 +77,10 @@ def worker(tasks, worker_id, stats, locks, N, ip_score, save_raw):
    for b in B:
     k=m.norm(b);pv=f.calc(k);ex=f.extract_expiry(str(k.get('name',''))+str(k.get('claimcondition','')));fp=f.gen_fp(k)
     if ex and (ex-datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=10)))).total_seconds()<172800:is_exp=True
-    # Deduplication
-    existing=db.Q("SELECT uid, mirrors FROM b WHERE fp=?", (fp,))
-    if existing:
-     uid, mirrors = existing[0]
-     if u not in str(mirrors):
-      new_mirrors = f"{mirrors},{u}"
-      db.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (new_mirrors, uid))
-    else:
-     db.Q("REPLACE INTO b(uid,eid,u,v,pv,raw,exp,fp,mirrors,sl)VALUES(?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)",(f"{u}|{b.get('id')}",b.get('id'),u,k.get('amount',0),pv,json.dumps(b),ex.isoformat() if ex else None, fp, u))
+    
+    # Refactored Deduplication Logic
+    process_bonus_deduplication(k, mn, u, fp, pv, ex)
+    
     io.CSV_APPEND(m.H,m.row(k,u,mn,pv,1),tmp_path)
    with locks['stats']:stats['tot']+=site_b;stats['suc']+=1;curr_tot=stats['tot'];curr_suc=stats['suc']
    el=time.perf_counter()-t_start;ui.update({'index':curr_idx,'successes':curr_suc,'failures':stats['fail'],'total_bonuses':curr_tot,'site_url':u,'status_message':'✅','site_bonuses_gt_zero':site_b,'N':N,'elapsed':el,'is_expiring':is_exp,'ip_score':ip_score})
