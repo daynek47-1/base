@@ -1,4 +1,5 @@
 import network as n,parser as p,auth as a,api,models as m,io_manager as io,config as c,filter as f,db,json,time,random,ui,csv,datetime,threading,concurrent.futures,os,network_health as nh,web_server,requests,shutil,sys
+from shared_state import state
 
 def process_bonus_deduplication(bonus, merchant_name, site_url, fp, pv, ex):
     """
@@ -44,6 +45,8 @@ def process_bonus_deduplication(bonus, merchant_name, site_url, fp, pv, ex):
 def worker(tasks, worker_id, stats, locks, N, ip_score, save_raw):
  s=n.S();tmp_path=f'data/tmp_{worker_id}.csv';io.CSV_INIT(m.H,tmp_path)
  for u,l,pw in tasks:
+  if state.is_stopped: break
+  state.wait_for_resume()
   with locks['idx']:stats['idx']+=1;curr_idx=stats['idx']
   t_start=time.perf_counter();time.sleep(random.uniform(c.MIN_DELAY,c.MAX_DELAY))
   try:
