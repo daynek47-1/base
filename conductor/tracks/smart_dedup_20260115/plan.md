@@ -3,7 +3,7 @@
 ## Phase 1: Foundation & Research
 - [x] Task: Create a research script to analyze existing bonus name variations in the database to determine an optimal similarity threshold. 7e10758
 - [x] Task: Select a string similarity library (Evaluate `difflib` vs `thefuzz`) and prototype a comparison function. 74411de
-- [ ] Task: Create a dedicated test suite `tests/test_deduplication.py` with test cases for matching and non-matching strings.
+- [x] Task: Create a dedicated test suite `tests/test_deduplication.py` with test cases for matching and non-matching strings. b065f05
 
 ## Phase 2: Implementation
 - [ ] Task: Implement the fuzzy matching logic in a new function `is_fuzzy_duplicate(new_name, existing_names, threshold)` in `filter.py`.
