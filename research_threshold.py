@@ -1,17 +1,8 @@
 import sqlite3
 import json
-import difflib
 import re
 from itertools import combinations
-
-def clean_name(name):
-    if not name: return ""
-    name = re.sub(r'<[^>]+>', '', name)
-    name = ' '.join(name.split())
-    return name.lower()
-
-def similarity(s1, s2):
-    return difflib.SequenceMatcher(None, clean_name(s1), clean_name(s2)).ratio()
+from deduplication import calculate_similarity
 
 def main():
     conn = sqlite3.connect('data/base.db')
@@ -50,7 +41,7 @@ def main():
         if len(names) < 2: continue
         name_list = list(names)
         for n1, n2 in combinations(name_list, 2):
-            sim = similarity(n1, n2)
+            sim = calculate_similarity(n1, n2)
             if sim > 0.85:
                 print(f"{sim:.3f} | {str(key[0])[:15]:<15} | {str(n1)[:30]:<30} | {str(n2)[:30]:<30}")
 
