@@ -1,7 +1,7 @@
 # Plan: Smart Deduplication v2 (Fuzzy Matching)
 
 ## Phase 1: Foundation & Research
-- [ ] Task: Create a research script to analyze existing bonus name variations in the database to determine an optimal similarity threshold.
+- [x] Task: Create a research script to analyze existing bonus name variations in the database to determine an optimal similarity threshold. 7e10758
 - [ ] Task: Select a string similarity library (Evaluate `difflib` vs `thefuzz`) and prototype a comparison function.
 - [ ] Task: Create a dedicated test suite `tests/test_deduplication.py` with test cases for matching and non-matching strings.
 
