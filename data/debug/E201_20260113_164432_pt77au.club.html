@@ -1,0 +1,2470 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="title" content="Play Pokies Online | PokiesThrone77 - Big Wins &amp; Bonuses">
+        <meta name="description" content="PT77 Australia top 30 Online Casino">
+        <meta name="keywords" content="pt77, pokies throne, pt77 jili, pt77 4d, pt77 jili, jili, 4d, online casino, australia best online casino">
+        <meta name="author" content="PT77">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <meta name="theme-color" content="#000000"/>
+        <meta name="csrf-token" content="414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR">
+        <link rel="icon" href="https://pt77au.club/img2/site/icon.ico" type="image/x-icon">
+        <link rel="apple-touch-icon" href="https://pt77au.club/img2/site/icon.ico">
+        <link rel="manifest" href="https://pt77au.club/manifest.json">
+        <link rel="stylesheet" type="text/css" href="https://pt77au.club/css/style9.css">
+<link rel="stylesheet" href="https://pt77au.club/css/sweetalert3.min.css">
+<link rel="stylesheet" href="https://pt77au.club/css/modal3.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:100,200,300,400,500,600,700,800,900">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://pt77au.club/css/table5.css"/>
+<link rel="stylesheet" type="text/css" href="https://pt77au.club/css/datatable.css">
+
+
+
+<style>
+	#loading-screen {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		height: 100vh;
+		background-color: rgba(0,0,0, 0.5);
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: 99999;
+		width: 100%;
+	}
+
+	#loading-screen img{
+		width: 60%;
+		max-width: 250px;
+		height: auto;
+		animation: drotate 3s linear infinite;
+	}
+
+	@keyframes drotate{
+		from{
+			transform: rotateY(0deg);
+			filter: drop-shadow(0 0 0.1rem rgba(255, 255, 0, 0.3));
+		}
+		to {
+			transform: rotateY(360deg);
+			filter: drop-shadow(0 0 0.1rem rgba(255, 255, 0, 1));
+		}
+	}
+
+	div:where(.swal2-container) .swal2-html-container{
+		color:white !important;
+	}
+
+	#side-buttons{
+		position: fixed;
+		right: 0;
+		bottom: 10%;
+		z-index: 99;
+	}
+
+	#side-buttons > div{
+		width: 28px;
+		position: relative
+	}
+
+	#side-buttons > div img{
+		width: 100%
+	}
+
+	#side-buttons > div span{
+		position: absolute;
+		z-index: 100;
+		color: white;
+		transform: rotate(-90deg);
+		right: 0;
+		font-size: 12px;
+		bottom: 46px;
+		transform-origin: center;
+		white-space: nowrap;
+		width: 28px;
+		font-size: 10px;
+		animation: btn-deposit 1s linear infinite;
+		font-weight: 700;
+		text-transform: uppercase;
+	}
+
+	#menu-chat a{
+		position: relative
+	}
+
+	#unread-count{
+		position: absolute;
+		height: 10px;
+		width: 10px;
+		background: red;
+		border-radius: 25px;
+		right: 1px;
+		bottom: 14px;
+		animation: 1s growing linear infinite;
+	}
+
+	@keyframes growing{
+		0%, 100%{
+			transform: scale(0.85);
+			opacity: 0.85
+		}
+		50%{
+			transform: scale(1);
+			opacity: 1
+		}
+	}
+</style>        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.1/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
+<script src="https://pt77au.club/js/sweetalert2.all.min.js"></script>
+<script type="text/javascript" src="https://pt77au.club/js/script.js"></script>
+<script src="https://pt77au.club/sw.js"></script>
+<script>
+    function checkLogin(){
+        var isLoggedIn = false;
+        if (!isLoggedIn) {
+            loadAjax('login');
+        }
+        return isLoggedIn;
+    }
+
+    document.addEventListener('focusin', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.classList.contains('emojionearea-editor')) {
+            document.body.style.overflow = 'hidden';
+            document.body.style.position = 'fixed';
+            document.body.style.width = '100%';
+        }
+    });
+
+    document.addEventListener('focusout', () => {
+        document.body.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.width = '';
+    });
+
+    function loadAjax(path){
+        showLoading();
+        $.ajax({
+            url: "/"+path,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            type: "GET",
+            success: function (data) {
+                if(data.redirect){
+                    window.location.href = `${data.redirect}`;
+                    return;
+                }
+                $('#navi-menu .menu-item').removeClass('active');
+                let content = data;
+                let tempDiv = document.createElement('div');
+                tempDiv.innerHTML = content;
+                let modals = tempDiv.querySelectorAll('.modal');
+                let extractedContent = '';
+                modals.forEach(modal => {
+                    extractedContent += modal.outerHTML;
+                    modal.remove();
+                });
+
+                $('#content').html(tempDiv.innerHTML);
+                $('#cux-popups').html(extractedContent);
+                window.history.pushState({}, '', '/'+path); 
+                if(path == 'home'){
+                    bindEvents();
+                }
+                hideSidebar();
+            },
+            error: function () {
+                alert("Failed to load "+path+".");
+            },
+            complete: function(){
+                hideLoading();
+            }
+        });
+    }
+
+    function loadAjaxNeedLogin(path){
+        if(checkLogin()){
+            showLoading();
+            $.ajax({
+                url: "/"+path,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                type: "GET",
+                success: function (data) {
+                    if(data.redirect){
+                        window.location.href = `${data.redirect}`;
+                        return
+                    }
+                    $('#navi-menu .menu-item').removeClass('active');
+                    let content = data;
+                    let tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = content;
+                    let modals = tempDiv.querySelectorAll('.modal');
+                    let extractedContent = '';
+                    modals.forEach(modal => {
+                        extractedContent += modal.outerHTML;
+                        modal.remove();
+                    });
+                    $('#content').html(tempDiv.innerHTML);
+                    $('#cux-popups').html(extractedContent);
+                    window.history.pushState({}, '', '/'+path); 
+                    if(path == 'home'){
+                        bindEvents();
+                    }
+                    hideSidebar();
+                },
+                error: function () {
+                    alert("Failed to load "+path+".");
+                },
+                complete: function(){
+                    hideLoading();
+                }
+            });
+        }
+    }
+
+    function closeModal(event){
+        $(event).closest('.modal').hide();
+    }
+
+    $(document).ready(function(event){
+        // document.querySelectorAll('.modal').forEach((element)=>{
+        //     element.addEventListener('click',(e)=>{
+        //         if (e.target.classList.contains('modal')) {
+        //             e.target.style.display = "none";
+        //         }
+        //     });
+        // });
+    });
+
+    document.addEventListener("click", function (e) {
+    if (e.target.classList.contains("modal")) {
+        e.target.style.display = "none";
+    }
+});
+
+    $(document).on('click', '.copy', function(event){
+        try {
+            const parent = $(event.currentTarget).closest('.copy-wrapper');
+            let content;
+            const input = parent.find('input');
+            if (input.length > 0) {
+                content = input.val().trim();
+            } else {
+                content = parent.find('.copy-content').text().trim();
+            }
+            navigator.clipboard.writeText(content)
+                .then(() => {
+                    $(event.currentTarget).text("Copied");
+                    setTimeout(() => {
+                        $(event.currentTarget).text("Copy")
+                    }, 2000);
+                })
+                .catch(err => {
+                    console.error('Failed to copy text: ', err);
+                });
+        
+        } catch (e) {
+            console.log(`Error in copy functionality: ${e}`);
+        }
+    })
+
+    function formatDate(dateString){
+        const date = new Date(dateString);
+        // Get the date in 'YYYY-MM-DD HH:mm' format
+        return date.getFullYear() + '-' +
+           ('0' + (date.getMonth() + 1)).slice(-2) + '-' +
+           ('0' + date.getDate()).slice(-2) + ' ' +
+           ('0' + date.getHours()).slice(-2) + ':' +
+           ('0' + date.getMinutes()).slice(-2);
+    }
+
+    function formatCredit(x) {
+        return parseFloat(x).toFixed(2);
+    }
+
+    function hideSidebar(){
+        try{
+            $('#sidebar').removeClass('show');
+            document.body.style.overflow = 'auto';
+        }
+        catch(e){
+            $('#sidebar').removeClass('show');
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    function showSidebar(){
+        try{
+            $('#sidebar').addClass('show');
+            document.body.style.overflow = 'hidden';
+        }
+        catch(e){
+            $('#sidebar').removeClass('show');
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    function showSidebarDropdown(e){
+        let parent = $(e).closest('.dropdown-container');
+        if(parent){
+            if($(parent).hasClass('active')){
+                $(parent).removeClass('active');
+            }
+            else{
+                $(parent).addClass('active');
+            }
+        }
+    }
+
+    function getLatestBalance(){
+        if(checkLogin()){
+            showLoading();
+            $.ajax({
+                url: "https://pt77au.club/refresh_credit",
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+                success: function(response){
+                    console.log(response);
+                    if(response.success == false){
+                        setDefaultSwal('error','',response.message);
+                    }
+                    else{
+                        try{
+                            $('#wallet_amount').html(`AUD ${Number(response.main_wallet).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+                        }
+                        catch(e){
+                            console.log(e);
+                        }
+                        try{
+                            $('#lottery-wallet-info .amount').html(`0.00`);
+                        }
+                        catch(e){
+                            console.log(e);
+                        }
+                        try{
+                            if(response.tt_amount > 0){
+                                $('#play_button').prop('disabled', false);
+                            }
+                        }
+                        catch(e){
+                            console.log(e);
+                        }
+                    }
+                },
+                error: function(){
+                    setDefaultSwal('error','','There is something wrong, please try again.');
+                },
+                complete: function(){
+                    hideLoading();
+                }
+            })
+        }
+    }
+  
+    if ('serviceWorker' in navigator) {
+        if (!navigator.serviceWorker.controller) {
+            navigator.serviceWorker.register("/sw.js").then(function (reg) {
+                console.log("Service worker has been registered for scope: " + reg.scope);
+            });
+        }
+    } else {
+        console.log('Service workers are not supported in this browser.');
+    }
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        showInstallPopup();
+    });
+
+    function replacewholeView(){
+        showLoading();
+        fetch('https://pt77au.club/partnership')
+        .then(response => response.text())
+        .then(html => {
+            document.open();
+            document.write(html);
+            document.close();
+        })
+        .catch(error => console.error('Error loading new page:', error));
+    }
+
+    function showInstallPopup() {
+        const installPopup = document.getElementById('install-popup');
+        const installButton = document.getElementById('install-button');
+        installPopup.style.display = 'block';
+        installButton.addEventListener('click', () => {
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                } else {
+                    console.log('User dismissed the install prompt');
+                }
+                installPopup.style.display = 'none';
+            });
+        });
+    }
+
+    try{
+        (function(f, b, e, v, n, t, s) {
+            if (f.fbq) return;
+            n = f.fbq = function() {
+                n.callMethod ? 
+                    n.callMethod.apply(n, arguments) : 
+                    n.queue.push(arguments);
+            };
+            if (!f._fbq) f._fbq = n;
+            n.push = n;
+            n.loaded = true;
+            n.version = '2.0';
+            n.queue = [];
+            t = b.createElement(e);
+            t.async = true;
+            t.src = v;
+            s = b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t, s);
+        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+
+        // Initialize Facebook Pixel
+        fbq('init', '3748170352164612');
+    }
+    catch(e){
+        console.log(e);
+    }
+
+    function change_language(x){
+        $.ajax({
+            data: {language:x},
+            url: "https://pt77au.club/change_language",
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+            success: function(response){
+                location.reload();
+
+            }
+        });
+    }
+</script>
+<noscript>
+    <img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=3748170352164612&ev=PageView&noscript=1"/>
+</noscript>        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.css"/>
+<link rel="stylesheet" href="https://pt77au.club/css/swiper2.css"/>
+<style> 
+    #profile-info{
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 10px;
+    }
+
+    #profile-info .name{
+        font-weight: 600;
+    }
+
+    #profile-info .bank{
+        font-size: 12px;
+    }
+
+    .copy-field{
+        display:flex;
+    }
+
+    #game-credential-modal .input-label{
+        color: white;
+        margin-bottom: 3px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    #game-credential-modal input[type='text']{
+        width: calc(100% - 80px);
+        border-radius: 5px 0 0 5px;
+        padding: 0;
+        margin: 0;
+        border: none;
+        padding: 5px;
+    }
+
+    #game-credential-modal .copy{
+        width: 80px;
+        border-radius: 0 5px 5px 0;
+        font-size: 14px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--gradient-style-1);
+        color: var(--clr-dark);
+        font-family: var(--font-secondary);
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .btn-show-table{
+        font-size: 12px;
+        padding: 2px 10px;
+        background: linear-gradient(0deg, #141414, #979797);
+        margin: 5px;
+        border-radius: 50px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #a1a1a1;
+    }
+
+    .btn-show-table.show{
+        background: var(--grd-primary);
+        color: white;
+    }
+
+    #video-wrapper video{
+        width: 100%;
+        border-radius: 5px;
+        filter: var(--container-shadow);
+    }
+
+    .swiper-progress-bar {
+        height: 2px;
+        background: var(--clr-style-1);
+        width: 0;
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        z-index  : 5
+    }
+
+    #popular-games .info-wrapper .game-rtp{
+        display:flex;
+        justify-content: center;
+    }
+
+    #popular-games .info-wrapper .game-rtp > div{
+        font-size: 11px;
+        padding: 2px 6px;
+        background: #09913f;
+        border-radius: 5px;
+    }
+
+    #popular-games .info-wrapper .game-provider {
+        padding: 0;
+        background: transparent;
+    }
+
+    .label-bonus{
+        position: absolute;
+        left: 50%;
+        padding: 1px 5px;
+        box-sizing: border-box;
+        line-height: 1;
+        text-transform: uppercase;
+        font-weight: 600;
+        background: var(--clr-style-1);
+        color: black;
+        border-radius: 25px;
+        font-size: 10px;
+        transform: translateX(-50%);
+        top: 6px;
+        /* background: #1f1f1f;
+        color: var(--clr-style-1); */
+        z-index: 2;
+        transition: 0.3s
+
+    }
+
+    .active .label-bonus{
+        animation: btn-deposit 1s infinite;
+        top: 4px;
+        background: #1f1f1f;
+        color: var(--clr-style-1);
+    }
+</style>
+            </head>
+    <body>
+        <div id="sidebar">
+    <div class="container">
+        <div class="top">
+            <div class="logo">
+                <a onclick="loadAjax('home')">
+                    <img src="https://pt77au.club/pt77_image/logo.png">
+                </a>
+            </div>
+            <svg class="btn-close" onclick="hideSidebar()" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>
+        </div>
+  
+        <div class="items no-scrollbar">
+            <div class="item">
+                <a onclick="loadAjax('daily_checkin')">
+                    <img src="https://pt77au.club/img2/sidebar/daily.png"/>
+                    <label>Daily Check In</label>
+                </a>
+            </div>
+            <div class="item" id="lucky-number" >
+                <a onclick="loadAjax('lucky_number')">
+                    <img src="https://pt77au.club/img2/sidebar/number.png"/>
+                    <label>My Lucky Number</label>
+                </a>
+            </div>
+            <div class="item">
+                <div class="dropdown-container">
+                    <a href="https://pt77au.club/mini_game" target="_blank">
+                        <img src="https://pt77au.club/img2/sidebar/luckywheel.png"/>
+                        <label class="dropdown-label">Lucky Wheel</label>
+                    </a>
+                </div>
+            </div>
+            <div class="item">
+                <div class="dropdown-container">
+                    <a href="https://www.facebook.com/groups/1071107891446423" target="_blank">
+                        <img src="https://pt77au.club/img2/sidebar/facebook.png"/>
+                        <label class="dropdown-label">Facebook</label>
+                    </a>
+                </div>
+            </div>
+            <div class="item">
+                <div class="dropdown-container">
+                    <a href="#" onclick="showSidebarDropdown(this)">
+                        <img src="https://pt77au.club/img2/sidebar/telegram.png"/>
+                        <label class="dropdown-label">Telegram</label>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-caret-right"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6c0 -.852 .986 -1.297 1.623 -.783l.084 .076l6 6a1 1 0 0 1 .083 1.32l-.083 .094l-6 6l-.094 .083l-.077 .054l-.096 .054l-.036 .017l-.067 .027l-.108 .032l-.053 .01l-.06 .01l-.057 .004l-.059 .002l-.059 -.002l-.058 -.005l-.06 -.009l-.052 -.01l-.108 -.032l-.067 -.027l-.132 -.07l-.09 -.065l-.081 -.073l-.083 -.094l-.054 -.077l-.054 -.096l-.017 -.036l-.027 -.067l-.032 -.108l-.01 -.053l-.01 -.06l-.004 -.057l-.002 -12.059z" /></svg>
+                    </a>
+                    <div class="dropdown-content">
+                        <a href="https://t.me/pt77auchannel" target="_blank">TELEGRAM CHANNEL</a>
+                        <a href="https://t.me/+_Lpk7ssqFH03ZDY1" target="_blank">TELEGRAM GROUP</a>
+                    </div>
+                </div>
+            </div>
+            <div class="item">
+                <a target="_blank" href="https://www.instagram.com/pokiesthrone77?igsh=MTZtemd0ZTlqd3Q4NA==" >
+                    <img src="https://pt77au.club/img2/sidebar/instagram.png"/>
+                    <label>Instagram</label>
+                </a>
+            </div>
+            <div class="item">
+                <a onclick="loadAjax('top_referral')">
+                    <img src="https://pt77au.club/img2/sidebar/referral.png"/>
+                    <label>TOP REFERRAL</label>
+                </a>
+            </div>
+            <div class="item">
+                <a onclick="loadAjax('top_deposit')">
+                    <img src="https://pt77au.club/img2/sidebar/deposit.png"/>
+                    <label>TOP DEPOSIT</label>
+                </a>
+            </div>
+            <div class="item">
+                <a href="https://pt77au.club/pt77.apk" download>
+                    <img src="https://pt77au.club/img2/sidebar/android.png"/>
+                    <label>Download APK</label>
+                </a>
+            </div>
+            <!-- <div class="item">
+                <a href="#">
+                    <img src="https://pt77au.club/img2/side-phone.png"/>
+                    <label>Download Apps (Android)</label>
+                </a>
+            </div> -->
+        </div>
+    </div>
+</div>
+        <header>
+			<div class="col col-1">
+                <div id="btn-sidebar" onclick="showSidebar()">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-menu-2"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 6l16 0" /><path d="M4 12l16 0" /><path d="M4 18l16 0" /></svg>
+                </div>
+            </div>
+            <div class="col col-2">
+				<a onclick="loadAjax('home')"><img id="site-logo" src="https://pt77au.club/pt77_image/logo.png"></a>
+			</div>
+			<div class="col col-3">
+                <div id="partnership" onclick="replacewholeView()">
+                    <img src="https://pt77au.club/pt77_image/squad77.png"/>
+                </div>
+            </div>
+            <div id="x">
+                <!-- <img src="https://pt77au.club/img2/x.png"/> -->
+            </div>
+		</header>
+
+        <!-- Marquee -->
+		<div id="marquee">
+			<span>WELCOME TO POKIES THRONE 77, KINDLY PRESS BONUS TO ENJOY OUR BONUSES!</span>
+		</div>
+        <!-- CONTENT -->
+		<div id="content">
+			<div class="box front">
+    <!-- SLIDERS -->
+    <div class="swiper-container swiper" style="margin: 0 -10px" id="hero-swiper">
+        <div class="swiper-wrapper">
+            <div class="swiper-slide"><img src="https://pt77au.club/pt77_image/sliders/megah5slide.png" alt="slide" ></div>
+            <div class="swiper-slide"><img src="https://pt77au.club/pt77_image/sliders/newgamemegah5.jpg" alt="slide" ></div>
+            <div class="swiper-slide"><img src="https://pt77au.club/pt77_image/sliders/slide1.png" alt="slide1" ></div>
+            <div class="swiper-slide"><img src="https://pt77au.club/pt77_image/sliders/slide2.png" alt="slide2" ></div>
+            <div class="swiper-slide"><img src="https://pt77au.club/pt77_image/sliders/slide3.png" alt="slide3" ></div>
+            <div class="swiper-slide"><img src="https://pt77au.club/pt77_image/sliders/slide4.png" alt="slide4" ></div>
+            <div class="swiper-slide"><img src="https://pt77au.club/pt77_image/sliders/slide5.png" alt="slide5" ></div>
+        </div>
+        <div class="swiper-pagination"></div>
+        <div class="swiper-progress-bar"></div>
+    </div>
+
+    <!--  license-->
+    <!-- <div class="home-banner-wrapper mt-10" >
+        <img src="https://pt77au.club/img2/partner.png"/>
+    </div> -->
+
+    <!-- LIVE TRANSACTION -->
+    <div id="live-transaction" class="mt-10 ds">
+        <div class="top">
+            <div class="title">Live Transaction</div>
+            <div class="live"><span></span>Live</div>
+        </div>
+        <div class="container">
+            <table style="width:100%" id='transaction-deposit'>
+                <thead>
+                    <tr>
+                        <td colspan="2"><div>Deposit</div></td>
+                        <td colspan="3"><div>Withdraw</div></td>
+                    </tr>
+                  </thead>
+                <tbody>
+                                        <tr>
+                        <td>61******501</td>
+                        <td class="amount">AUD50.00</td>
+                        <td>61******316</td>
+                        <td class="amount">AUD20.00</td>
+                        <td class="amount">Rich Gaming Event</td>
+                    </tr>
+                                        <tr>
+                        <td>61******113</td>
+                        <td class="amount">AUD30.00</td>
+                        <td>61******034</td>
+                        <td class="amount">AUD500.00</td>
+                        <td class="amount">Jili</td>
+                    </tr>
+                                        <tr>
+                        <td>61******501</td>
+                        <td class="amount">AUD40.00</td>
+                        <td>61******034</td>
+                        <td class="amount">AUD505.00</td>
+                        <td class="amount">Jili</td>
+                    </tr>
+                                        <tr>
+                        <td>61******034</td>
+                        <td class="amount">AUD50.00</td>
+                        <td>61******012</td>
+                        <td class="amount">AUD20.00</td>
+                        <td class="amount">Acewin Event</td>
+                    </tr>
+                                        <tr>
+                        <td>61******034</td>
+                        <td class="amount">AUD50.00</td>
+                        <td>61******354</td>
+                        <td class="amount">AUD300.00</td>
+                        <td class="amount">CQ9</td>
+                    </tr>
+                                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="community-wrapper" onclick="loadAjax('mini_game')">
+        <img src="https://pt77au.club/pt77_image/mini_game.png" alt="mini_game"/>
+    </div>
+
+    <!-- PLAYER BALANCE --> 
+    <div id="col-right">
+        <div id="balance-wrapper" class="ds">
+                        <div id="sign-form">
+                <a class="btn btn-style" onclick="loadAjax('register')" ><span>Register</span></a>
+                <a class="btn btn-style-2" onclick="loadAjax('login')"  ><span>Login</span></a>
+            </div>
+                        <div class="information">
+                <div id="balance-box">
+                    <div class="title">Current Balance:</div>
+                    <div class="amount" id="wallet_amount">AUD 0.00</div>
+                    <p>Minimum Deposit: <b><br>AUD 10.00</b></p>
+                                    </div>
+                <div id="fund-options">
+                    <a onclick="loadAjaxNeedLogin('deposit?wallet=0')" class="btn" >
+                        <div class="btn-deposit">
+                            <span>Deposit</span>
+                        </div>
+                    </a>
+                    <a onclick="loadAjaxNeedLogin('withdraw/0')" class="btn">
+                        <div class="btn-withdraw">
+                            <span>Withdraw</span>
+                        </div>
+                    </a>
+                    <a class="btn" style="cursor:pointer" onclick="getLatestBalance()">
+                        <div class="btn-refresh">
+                            <span>Refresh</span>
+                        </div>
+                    </a>
+                    <a class="btn" style="cursor:pointer" onclick="burn_credit()">
+                        <div class="btn-burn">
+                            <span>Empty Wallet</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REFERRAL -->
+    <div id="referral-wrapper">
+        <img src="https://pt77au.club/pt77_image/referral/new_referral_banner.gif" alt="referral">
+        <div class="option-wrapper">
+            <div class="options">
+                <a onclick="shareNow()"><img src="https://pt77au.club/pt77_image/referral/share.gif" alt="share"></a>
+                <a onclick="loadAjaxNeedLogin('referral/downline')"><img src="https://pt77au.club/pt77_image/referral/downline.gif" alt="share"></a>
+                <a onclick="copyLink()"><img src="https://pt77au.club/pt77_image/referral/copy.gif" alt="share"></a>
+                <a href="https://pt77au.club/pt77_image/referral/referral_more_info.png" target="_blank"><img src="https://pt77au.club/pt77_image/referral/more.gif" alt="share"></a>
+            </div>
+        </div>
+    </div>
+
+    <div id="community-wrapper" onclick="loadAjax('daily_checkin')">
+        <img src="https://pt77au.club/pt77_image/dailycheckin.png" alt="daily_checkin"/>
+    </div>
+
+    <div class="home-banner-wrapper mb-10">
+        <a href="https://pt77au.club/pt77.apk" download>
+            <img src="https://pt77au.club/img2/banner_download_app.png" alt="PT77 APK Download">
+        </a>
+    </div>
+
+    <div class="home-banner-wrapper">
+        <a style="display:flex" href="https://www.facebook.com/groups/1071107891446423" target="_blank">
+            <img src="https://pt77au.club/img2/banner_facebook.png" alt="PT77 Facebook Page">
+        </a>
+    </div>
+
+    <div class="home-banner-wrapper">
+        <a style="display:flex" href="https://www.instagram.com/pokiesthrone77?igsh=MTZtemd0ZTlqd3Q4NA==" target="_blank">
+            <img src="https://pt77au.club/img2/banner_instagram.png" alt="PT77 Instagram Page">
+        </a>
+    </div>
+
+    <div class="home-banner-wrapper">
+        <a style="display:flex" href="https://t.me/+_Lpk7ssqFH03ZDY1" target="_blank">
+            <img src="https://pt77au.club/img2/banner_telegram.png" alt="PT77 Telegram Channel">
+        </a>
+    </div>
+
+    <div id="side-partnership">
+        <div>
+            <a href="https://ba77au.club">
+                <img src="https://pt77au.club/pt77_image/ba77floating.gif"/>
+            </a>
+        </div>
+    </div>
+    <!-- popular game -->
+    <div id="popular-games">
+        <div class="title">Popular Games</div>
+        <div class="games scrollable no-scrollbar">
+                                        <div class="game"  onclick="homePageOpenGame(490)">
+                                <img src="https://pt77au.club/game_list/jili/2.png">
+                <div class="info-wrapper">
+                    <div class="game-name">Chin Shi Huang</div>
+                    <div class="game-provider">Jili</div>
+                    <div class="game-rtp">
+                        <div>RTP: 97.5</div>
+                    </div>
+                </div>
+            </div>
+                                        <div class="game"  onclick="homePageOpenGame(494)">
+                                <img src="https://pt77au.club/game_list/jili/9.png">
+                <div class="info-wrapper">
+                    <div class="game-name">War Of Dragons</div>
+                    <div class="game-provider">Jili</div>
+                    <div class="game-rtp">
+                        <div>RTP: 96.5</div>
+                    </div>
+                </div>
+            </div>
+                                        <div class="game"  onclick="homePageOpenGame(498)">
+                                <img src="https://pt77au.club/game_list/jili/16.png">
+                <div class="info-wrapper">
+                    <div class="game-name">Jungle King</div>
+                    <div class="game-provider">Jili</div>
+                    <div class="game-rtp">
+                        <div>RTP: 96.3</div>
+                    </div>
+                </div>
+            </div>
+                                        <div class="game"  onclick="homePageOpenGame(501)">
+                                <img src="https://pt77au.club/game_list/jili/21.png">
+                <div class="info-wrapper">
+                    <div class="game-name">Fa Fa Fa</div>
+                    <div class="game-provider">Jili</div>
+                    <div class="game-rtp">
+                        <div>RTP: 95.5</div>
+                    </div>
+                </div>
+            </div>
+                                        <div class="game"  onclick="homePageOpenGame(504)">
+                                <img src="https://pt77au.club/game_list/jili/30.png">
+                <div class="info-wrapper">
+                    <div class="game-name">Bubble Beauty</div>
+                    <div class="game-provider">Jili</div>
+                    <div class="game-rtp">
+                        <div>RTP: 94.5</div>
+                    </div>
+                </div>
+            </div>
+                                        <div class="game"  onclick="homePageOpenGame(510)">
+                                <img src="https://pt77au.club/game_list/jili/38.png">
+                <div class="info-wrapper">
+                    <div class="game-name">Fengshen</div>
+                    <div class="game-provider">Jili</div>
+                    <div class="game-rtp">
+                        <div>RTP: 93.3</div>
+                    </div>
+                </div>
+            </div>
+                    </div>
+    </div>
+
+    <!-- GAMES -->
+    <div id="game-wrapper">
+        <div id="game-options">
+            <button type="button" class="btn-scroll" id="scroll-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-caret-left"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M13.883 5.007l.058 -.005h.118l.058 .005l.06 .009l.052 .01l.108 .032l.067 .027l.132 .07l.09 .065l.081 .073l.083 .094l.054 .077l.054 .096l.017 .036l.027 .067l.032 .108l.01 .053l.01 .06l.004 .057l.002 .059v12c0 .852 -.986 1.297 -1.623 .783l-.084 -.076l-6 -6a1 1 0 0 1 -.083 -1.32l.083 -.094l6 -6l.094 -.083l.077 -.054l.096 -.054l.036 -.017l.067 -.027l.108 -.032l.053 -.01l.06 -.01z" /></svg>
+            </button>
+            <div class="options scrollable no-scrollbar">
+                <div class="option active" value="event">
+                    <img src="https://pt77au.club/pt77_image/event.png">
+                    <label>Event</label>
+                </div>
+                <div class="option active" value="slot">
+                    <img src="https://pt77au.club/pt77_image/slot.png">
+                    <label>Slot</label>
+                </div>
+                <div class="option" value="casino">
+                    <img src="https://pt77au.club/pt77_image/casino.png">
+                    <label>Casino</label>
+                </div>
+                <div class="option" value="fish">
+                    <img src="https://pt77au.club/pt77_image/fishing.png">
+                    <label>Fishing</label>
+                </div>
+                <div class="option" value="sports">
+                    <img src="https://pt77au.club/pt77_image/sports.png">
+                    <label>Sports</label>
+                </div>
+                <div class="option" value="other">
+                    <img src="https://pt77au.club/pt77_image/other.png">
+                    <label>Others</label>
+                </div>
+            </div>
+            <button type="button" class="btn-scroll" id="scroll-right">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="icon icon-tabler icons-tabler-filled icon-tabler-caret-right"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6c0 -.852 .986 -1.297 1.623 -.783l.084 .076l6 6a1 1 0 0 1 .083 1.32l-.083 .094l-6 6l-.094 .083l-.077 .054l-.096 .054l-.036 .017l-.067 .027l-.108 .032l-.053 .01l-.06 .01l-.057 .004l-.059 .002l-.059 -.002l-.058 -.005l-.06 -.009l-.052 -.01l-.108 -.032l-.067 -.027l-.132 -.07l-.09 -.065l-.081 -.073l-.083 -.094l-.054 -.077l-.054 -.096l-.017 -.036l-.027 -.067l-.032 -.108l-.01 -.053l-.01 -.06l-.004 -.057l-.002 -12.059z" /></svg>
+            </button>
+        </div>
+        
+        <div id="games">
+
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50055.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50057.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50023.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50035.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50054.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50052.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50063.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50013.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50025.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50007.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50005.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50027.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50051.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50044.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50011.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50026.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50039.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50021.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50036.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50010.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50020.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50008.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50050.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50024.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50004.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50040.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50064.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50048.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50029.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50019.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50037.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50009.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50058.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50018.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50031.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50038.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50001.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50012.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50047.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50062.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50034.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50061.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50014.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50056.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50046.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50041.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50017.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50070.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50033.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50006.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50003.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50028.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50060.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50113.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50030.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50068.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50069.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50079.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50071.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50077.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50072.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50045.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50075.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50073.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50076.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50084.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50067.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50085.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50080.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50107.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50086.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50065.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50177.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50091.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50082.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50106.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50078.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50114.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50092.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50089.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50105.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50102.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50098.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50049.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50094.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50104.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50090.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50112.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50101.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50081.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50088.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50095.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50110.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50100.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50097.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50000.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50103.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50043.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50093.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50116.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50099.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50109.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50016.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50131.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50074.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50108.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50124.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50015.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/55001.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50115.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50127.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50118.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/55002.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50083.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50119.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50126.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/55003.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50125.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50022.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50128.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50120.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50182.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50178.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/55004.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50096.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50002.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50032.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50059.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50087.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50053.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50066.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50042.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50183.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/50179.png" style="border-radius:5px;">
+            </div>
+                        <div class="game megah5free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/megah5free/55005.png" style="border-radius:5px;">
+            </div>
+            
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40026.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40019.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40030.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40029.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40018.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40009.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40015.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40033.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40036.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40016.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40024.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40047.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40012.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40011.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40023.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40014.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40034.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40049.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40027.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40000.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40001.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40008.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40020.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40007.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40004.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40003.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/49999.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40037.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40005.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40048.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40017.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40035.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40032.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40022.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40041.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40031.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40010.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40050.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40051.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40042.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40025.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40013.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40039.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/45000.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40043.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/49998.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40046.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40021.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40002.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/45002.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40028.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/45001.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/49997.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40052.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/45003.png" style="border-radius:5px;">
+            </div>
+                        <div class="game epic_win_free platform-game no-animation " >
+                <img src="https://pt77au.club/game_list/epic_win_free/40053.png" style="border-radius:5px;">
+            </div>
+                        
+                                            <div class="game fish" onclick="open_game('jili_fish')">
+                                    <img src="https://pt77au.club/pt77_image/games/jili_fish.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('clotplay')">
+                                    <img src="https://pt77au.club/pt77_image/games/clotplay.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('ks_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/ks_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('bg_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/bg_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('won_casino')">
+                                    <img src="https://pt77au.club/pt77_image/games/won_casino.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('le_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/le_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('ct855')">
+                                    <img src="https://pt77au.club/pt77_image/games/ct855.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game fish" onclick="open_game('ks_gaming_fishing')">
+                                    <img src="https://pt77au.club/pt77_image/games/ks_gaming_fishing.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game fish" onclick="open_game('yl_fishing')">
+                                    <img src="https://pt77au.club/pt77_image/games/yl_fishing.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('jili')">
+                                    <img src="https://pt77au.club/pt77_image/games/jili.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('evo888h5')">
+                                    <img src="https://pt77au.club/pt77_image/games/evo888h5.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot event" onclick="open_game('megah5')">
+                                    <img src="https://pt77au.club/pt77_image/games/megah5.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game other" onclick="open_game('jili_chess')">
+                                    <img src="https://pt77au.club/pt77_image/games/jili_chess.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('jili100')">
+                                    <img src="https://pt77au.club/pt77_image/games/jili100.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('slotmania')">
+                                    <img src="https://pt77au.club/pt77_image/games/slotmania.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot event" onclick="open_game('megah5free')">
+                                    <img src="https://pt77au.club/pt77_image/games/megah5free.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('allbet')">
+                                    <img src="https://pt77au.club/pt77_image/games/allbet.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game fish" onclick="open_game('fachai_fish')">
+                                    <img src="https://pt77au.club/pt77_image/games/fachai_fish.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game sports" onclick="open_game('ia_sport')">
+                                    <img src="https://pt77au.club/pt77_image/games/ia_sport.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game sports" onclick="open_game('e1_sport')">
+                                    <img src="https://pt77au.club/pt77_image/games/e1_sport.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot event" onclick="open_game('epic_win_free')">
+                                    <img src="https://pt77au.club/pt77_image/games/epic_win_free.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot event" onclick="open_game('epic_win')">
+                                    <img src="https://pt77au.club/pt77_image/games/epic_win.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('rich_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/rich_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('playtech')">
+                                    <img src="https://pt77au.club/pt77_image/games/playtech.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('sexy_baccarat')">
+                                    <img src="https://pt77au.club/pt77_image/games/sexy_baccarat.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game sports" onclick="open_game('m8bet')">
+                                    <img src="https://pt77au.club/pt77_image/games/m8bet.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game sports" onclick="open_game('sv388')">
+                                    <img src="https://pt77au.club/pt77_image/games/sv388.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('dream_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/dream_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('king_maker')">
+                                    <img src="https://pt77au.club/pt77_image/games/king_maker.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game sports" onclick="open_game('rcb988')">
+                                    <img src="https://pt77au.club/pt77_image/games/rcb988.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('fachai')">
+                                    <img src="https://pt77au.club/pt77_image/games/fachai.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('worldmatch')">
+                                    <img src="https://pt77au.club/pt77_image/games/worldmatch.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('pragmatic_play')">
+                                    <img src="https://pt77au.club/pt77_image/games/pragmatic_play.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('dreamtech')">
+                                    <img src="https://pt77au.club/pt77_image/games/dreamtech.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('pragmatic_live')">
+                                    <img src="https://pt77au.club/pt77_image/games/pragmatic_live.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game casino" onclick="open_game('mikiworld')">
+                                    <img src="https://pt77au.club/pt77_image/games/mikiworld.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('mario_club')">
+                                    <img src="https://pt77au.club/pt77_image/games/mario_club.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('pussy888')">
+                                    <img src="https://pt77au.club/pt77_image/games/pussy888.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('live22')">
+                                    <img src="https://pt77au.club/pt77_image/games/live22.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('spribe')">
+                                    <img src="https://pt77au.club/pt77_image/games/spribe.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('wf_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/wf_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('vpower')">
+                                    <img src="https://pt77au.club/pt77_image/games/vpower.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('playstar')">
+                                    <img src="https://pt77au.club/pt77_image/games/playstar.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('spade_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/spade_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('nextspin')">
+                                    <img src="https://pt77au.club/pt77_image/games/nextspin.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('iloveu')">
+                                    <img src="https://pt77au.club/pt77_image/games/iloveu.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('ka_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/ka_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('acewin')">
+                                    <img src="https://pt77au.club/pt77_image/games/acewin.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('lucky365')">
+                                    <img src="https://pt77au.club/pt77_image/games/lucky365.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game fish" onclick="open_game('jdb_fish')">
+                                    <img src="https://pt77au.club/pt77_image/games/jdb_fish.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game other" onclick="open_game('jdb_chess')">
+                                    <img src="https://pt77au.club/pt77_image/games/jdb_chess.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('joker_gaming')">
+                                    <img src="https://pt77au.club/pt77_image/games/joker_gaming.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('imperium')">
+                                    <img src="https://pt77au.club/pt77_image/games/imperium.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('cq9')">
+                                    <img src="https://pt77au.club/pt77_image/games/cq9.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('jdb')">
+                                    <img src="https://pt77au.club/pt77_image/games/jdb.png" style="border-radius:20px;">
+                </div>
+                                            <div class="game slot" onclick="open_game('3win8')">
+                                    <img src="https://pt77au.club/pt77_image/games/3win8.png" style="border-radius:20px;">
+                </div>
+                    </div>
+
+        <div id="community-wrapper" onclick="loadAjax('lucky_number')">
+            <img src="https://pt77au.club/pt77_image/luckynumber.png" alt="luckynumber"/>
+        </div>
+
+        <div style="margin-left:15px;" class="partner-wrapper mb-15">
+        <label style="color:white; font-size:15px;">Game License:</label>
+        <div class='content mt-5' style="display:flex; margin-bottom:20px;">
+            <a class="btn" id="pagcor">
+            <!-- <a class="btn" id="pagcor" onclick="showPagcor()"> -->
+                <img src="https://pt77au.club/pt77_image/partner/pagcor.png" alt>
+            </a>
+        </div>
+
+        <label style="color:white; font-size:15px;">Certification::</label>
+        <div class='content mt-5' style="display:flex; margin-bottom:20px;">
+            <a class="btn" id="bmm" >
+            <!-- <a class="btn" id="bmm" onclick="showBmm()"> -->
+                <img style="height:40px" src="https://pt77au.club/pt77_image/partner/bmm.png" alt>
+            </a>
+        </div>
+
+        <label style="color:white; font-size:15px;">Security:</label>
+        <div class='content mt-5' style="display:flex; margin-bottom:20px;">
+            <a class="btn" id="tm" >
+            <!-- <a class="btn" id="tm" onclick="showTm()"> -->
+                <img src="https://pt77au.club/pt77_image/partner/tm.png" alt>
+            </a>
+        </div>
+        <label style="color:white; font-size:15px;">Responsible Gaming:</label>
+        <div class='content mt-5' style=" display:flex">
+            <a class="btn" id="responsible">
+            <!-- <a class="btn" id="responsible" onclick="showResponsible()"> -->
+                <img style="height:40px" src="https://pt77au.club/pt77_image/partner/responsible.png" alt>
+            </a>
+        </div>
+
+        <h1 style="color:white; font-size:20px; margin-top:30px;">Mission</h1>
+        <p style="color:white; font-size:16px;">Our mission is to deliver a premium online gaming experience that combines entertainment, security, and responsibility. We are dedicated to offering innovative and immersive gaming options while prioritizing player safety and well-being. Through rigorous regulatory compliance, transparent practices, and a commitment to responsible gaming, we create a trustworthy platform where players can enjoy their experience with confidence. Our focus is on building lasting relationships with our players, fostering community engagement, and contributing positively to the wider gaming industry.</p>
+        <h1 style="color:white; font-size:20px; margin-top:30px;">Vision</h1>
+        <p style="color:white; font-size:16px;">Our vision is to become the most respected and responsible online casino platform, known for delivering unparalleled gaming experiences that prioritize integrity, innovation, and player welfare. We aim to lead the industry in ethical standards, continuously enhancing the player journey while promoting responsible gambling. By supporting both our players and the communities we serve, we seek to shape the future of online gaming with a commitment to fun, fairness, and a safe environment for all.</p>
+        <p style="color:white; margin-top:30px; font-size:16px;">PT77AU.COM</p>
+    </div>
+
+    <div id="pagcor-info" class="modal">
+        <div class="modal-content" style="width:90%;">
+            <div class="content" style="padding:0;border:none;background:transparent;display:flex;box-shadow:none; height:700px; overflow:scroll;">
+                <div style="position:relative;margin:auto;">
+                    <svg onclick="$('#pagcor-info').hide()"style="position: absolute;color: white;z-index: 3;background: black;top: 0px;right: 0px;border-radius: 5px;" xmlns="http://www.w3.org/2000/svg"  width="18"  height="18"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>
+                    <img onclick="$('#pagcor-info').hide()" style="max-height:95vh;width:100%;border-radius:5px;border:1px solid #000000;margin:auto;max-width:400px;filter:drop-shadow( 0 0 6px black)"src="https://pt77au.club/pt77_image/partner/pagcor.jpg">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="bmm-info" class="modal">
+        <div class="modal-content" style="width:90%;">
+            <div class="content" style="padding:0;border:none;background:transparent;display:flex;box-shadow:none; height:700px; overflow:scroll;">
+                <div style="position:relative;margin:auto;">
+                    <svg onclick="$('#bmm-info').hide()"style="position: absolute;color: white;z-index: 3;background: black;top: 0px;right: 0px;border-radius: 5px;" xmlns="http://www.w3.org/2000/svg"  width="18"  height="18"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>
+                    <img onclick="$('#bmm-info').hide()" style="max-height:95vh;width:100%;border-radius:5px;border:1px solid #000000;margin:auto;max-width:400px;filter:drop-shadow( 0 0 6px black)"src="https://pt77au.club/pt77_image/partner/bmm1.jpg">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="threat-info" class="modal">
+        <div class="modal-content" style="width:90%;">
+            <div class="content" style="padding:0;border:none;background:transparent;display:flex;box-shadow:none; height:700px; overflow:scroll;">
+                <div style="position:relative;margin:auto;">
+                    <svg onclick="$('#threat-info').hide()"style="position: absolute;color: white;z-index: 3;background: black;top: 0px;right: 0px;border-radius: 5px;" xmlns="http://www.w3.org/2000/svg"  width="18"  height="18"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>
+                    <img onclick="$('#threat-info').hide()" style="max-height:95vh;width:100%;border-radius:5px;border:1px solid #000000;margin:auto;max-width:400px;filter:drop-shadow( 0 0 6px black)"src="https://pt77au.club/pt77_image/partner/threat1.jpg">
+                    <img onclick="$('#threat-info').hide()" style="max-height:95vh;width:100%;border-radius:5px;border:1px solid #000000;margin:auto;max-width:400px;filter:drop-shadow( 0 0 6px black)"src="https://pt77au.club/pt77_image/partner/threat2.jpg">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="responsible-info" class="modal">
+        <div class="modal-content" style="width:90%;">
+            <div class="content" style="padding:0;border:none;background:transparent;display:flex;box-shadow:none; height:700px; overflow:scroll;">
+                <div style="position:relative;margin:auto;">
+                    <svg onclick="$('#responsible-info').hide()"style="position: absolute;color: white;z-index: 3;background: black;top: 0px;right: 0px;border-radius: 5px;" xmlns="http://www.w3.org/2000/svg"  width="18"  height="18"  viewBox="0 0 24 24"  fill="none"  stroke="currentColor"  stroke-width="2"  stroke-linecap="round"  stroke-linejoin="round"  class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M18 6l-12 12" /><path d="M6 6l12 12" /></svg>
+                    <img onclick="$('#responsible-info').hide()" style="max-height:95vh;width:100%;border-radius:5px;border:1px solid #000000;margin:auto;max-width:400px;filter:drop-shadow( 0 0 6px black)"src="https://pt77au.club/pt77_image/partner/newres.png">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showPagcor(){
+            $('#pagcor-info').show();
+        };
+
+        function showBmm(){
+            $('#bmm-info').show();
+        };
+
+        function showTm(){
+            $('#threat-info').show();
+        };
+
+        function showResponsible(){
+            $('#responsible-info').show();
+        };
+    </script>    </div>
+
+</div>
+		</div>
+
+        <div id="cux-popups">
+        <div id="greeting" class="modal modal-fade modal-only-image" tabindex="-1" aria-hidden="true">
+    <div class="modal-content">
+        <div class="content">
+            <div class="modal-image-wrapper">
+                <button type="button" class="btn-close-modal" onclick="closeModal(this)" data-bs-dismiss="modal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M18 6l-12 12"></path><path d="M6 6l12 12"></path></svg></button>
+                <img src="https://pt77au.club/pt77_image/ba77banner2.webp">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modal-second-greeting" class="modal modal-fade modal-only-image" tabindex="-1" aria-hidden="true">
+    <div class="modal-content">
+        <div class="content">
+           <div class="modal-image-wrapper">
+                <button type="button" class="btn-close-modal" onclick="closeModal(this)" data-bs-dismiss="modal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-x"><path stroke="none" d="M0 0h24v24H0z" fill="none"></path><path d="M18 6l-12 12"></path><path d="M6 6l12 12"></path></svg></button>
+                <img src="https://pt77au.club/pt77_image/megapopup.png">
+            </div>
+        </div>
+    </div>
+</div>
+
+        </div>
+        <!-- FOOTER -->
+
+        <div id="side-buttons">
+            <div>
+                <a href="#">
+                    <img src="https://pt77au.club/img2/side_button/recommended.png"/>
+                    <span>Recommend</span>
+                </a>
+            </div>
+            <div>
+                <a href="#">
+                    <img src="https://pt77au.club/img2/side_button/trusted.png"/>
+                    <span>Trustsite</span>
+                </a>
+            </div>
+        </div>
+
+		<div id="navi-menu">
+		    <div class="menu-item" id="menu-home" >
+                <a onclick="loadAjax('home')">
+                    <img src="https://pt77au.club/img2/icon/home.png">
+                    <label>Home</label>
+			    </a>
+            </div>
+            <div class="menu-item" id="menu-history">
+                <a onclick="loadAjaxNeedLogin('transactions')">
+                    <img src="https://pt77au.club/img2/icon/history.png">
+                    <label>History</label>
+                </a>
+            </div>
+            <div class="menu-item" id="menu-bonus">
+                <a onclick="loadAjax('bonus')">
+                    <div class='float-image'>
+                        <img src="https://pt77au.club/img2/icon/bonus.png">
+                    </div>
+                    <label>Bonus</label>
+                </a>
+            </div>
+			<div class="menu-item" id="btn-livechat">
+                <a href="https://pt77au.club/support">
+                    <div id="unread-count" class="hide"></div>
+                    <img src="https://pt77au.club/img2/icon/chat.png">
+                    <label>Live Chat</label>
+                </a>
+            </div>
+            <div class="menu-item" id="menu-settings"> 
+                <a href="#" onclick="loadAjaxNeedLogin('profile')">
+                    <img src="https://pt77au.club/img2/icon/setting.png">
+                    <label>Settings</label>
+                </a>
+            </div>
+		</div>
+        <script>
+    function bindEvents() {
+        var scrollable = $("#game-options .options");
+        var scrollAmount = 10;
+        var scrollInterval;
+
+        function startScrolling(direction) {
+            if (direction > 0) {
+                $("#scroll-right").addClass('active');
+            } else {
+                $("#scroll-left").addClass('active');
+            }
+            scrollInterval = setInterval(function () {
+                var currentScroll = scrollable.scrollLeft();
+                scrollable.scrollLeft(currentScroll + direction * scrollAmount);
+            }, 1);
+        }
+
+        function stopScrolling() {
+            $('.btn-scroll').removeClass('active');
+            clearInterval(scrollInterval);
+        }
+
+        // Ensure scroll buttons work without duplicate bindings
+        $("#scroll-left").off().on("mousedown touchstart", function () {
+            startScrolling(-1);
+        }).on("mouseup mouseleave touchend touchcancel", function () {
+            stopScrolling();
+        });
+
+        $("#scroll-right").off().on("mousedown touchstart", function () {
+            startScrolling(1);
+        }).on("mouseup mouseleave touchend touchcancel", function () {
+            stopScrolling();
+        });
+
+        // Bonus & Maintenance Click Alerts (delegated for dynamic content)
+        $(document).off('click', '.excluded-by-bonus').on('click', '.excluded-by-bonus', function () {
+            setDefaultSwal('error', '', "The game is not included in the list of bonus-eligible games.");
+        });
+
+        $(document).off('click', '.under-maintenance').on('click', '.under-maintenance', function () {
+            setDefaultSwal('warning', '', "The game is currently under maintenance.");
+        });
+
+        // Image Error Handling
+        $('#games .game img').each(function () {
+            $(this).off("error").on("error", function () {
+                $(this).attr('src', "https://pt77au.club/img2/games/game.png");
+            });
+        });
+
+        // Copy Text Feature
+        $('.copy').off().on('click', copyText);
+
+        function copyText() {
+            let container = this.closest('.copy-field');
+            const input = container.querySelector('input');
+            navigator.clipboard.writeText(input.value);
+            chgCopyText(this);
+        }
+
+        async function chgCopyText(x) {
+            const delay = (s) => new Promise((resolve) => setTimeout(resolve, s * 1000));
+            let span = x.querySelector('span');
+            span.innerHTML = "Copied";
+            await delay(2);
+            span.innerHTML = "Copy";
+        }
+
+        
+        // Game Options Filtering
+        $('#game-options .option').off().on('click', function () {
+            $('#game-options .option').removeClass('active');
+            let value = $(this).attr('value');
+
+            if (value !== "all") {
+                $('#games .game').each(function () {
+                    $(this).toggleClass('hide', !$(this).hasClass(value));
+                });
+            } else {
+                $('#games .game').removeClass('hide');
+            }
+
+            $(this).addClass('active');
+        });
+
+        $('#game-options .option').first().trigger('click'); // Trigger first option on load
+
+    }
+
+    $(document).ready(bindEvents);
+    
+    // Guest Greeting Popup
+    var guest = 0;
+    if (guest === 0) {
+        setTimeout(function () {
+            $("#greeting").show();
+            var secondPopup = setInterval(function () {
+                if ($("#greeting").css("display") === "none") {
+                    clearInterval(secondPopup);
+                    $("#modal-second-greeting").show();
+                }
+            }, 100);
+        }, 100);
+    }
+    
+    function shareNow(){
+        if(checkLogin()){
+            $('#modal-share-referral').show();
+        }
+    }
+
+    function copyLink(){
+        if(checkLogin()){
+            var currentPageUrl = window.location.href;
+            var baseUrl = currentPageUrl.split('/', 3).join('/');
+            var referralCode = "";
+            var link = baseUrl + "/" + referralCode;
+            copyToClipboard(link);
+            setDefaultSwal('success',"Copied",`${link}`);
+        }
+    }
+
+    
+    $('#menu-home').addClass('active');
+
+    function showTransaction(x){
+        let deposit = document.getElementById('transaction-deposit');
+        let withdraw = document.getElementById('transaction-withdraw');
+        $('.btn-show-table').removeClass('show');
+        if(x === 'deposit'){
+            withdraw.classList.add('hide');
+            deposit.classList.remove('hide');
+            $('#btn-show-deposit').addClass('show');
+        }
+        else{
+            deposit.classList.add('hide');
+            withdraw.classList.remove('hide');
+            $('#btn-show-withdraw').addClass('show');
+        }
+    }
+
+    function showScoreTable(id) {
+        document.querySelectorAll('.score-table').forEach(table => {
+            table.classList.add('hide');
+        });
+        document.getElementById(id).classList.remove('hide');
+        document.querySelectorAll('.btn-toggle').forEach(button => {
+            button.classList.remove('selected');
+        });
+        document.querySelector(`.btn-toggle[onclick="showScoreTable('${id}')"]`).classList.add('selected');
+    }
+
+    function openLottery(){
+        $('#category-lottery').click();
+        setTimeout(function() {
+            $('#games .lottery').first().click();
+        }, 300);
+    }
+
+    function open_game(game_short_name){
+        if(checkLogin()){
+            showLoading();
+                var can_bonus = 0;
+                console.log(can_bonus);
+                if(can_bonus == 1){
+                    hideLoading();
+                    Swal.fire({
+                        icon: 'info',
+                        title: '',
+                        text:"Entering game without claim any bonus? Bonus cannot be claimed after join game!",
+                        showCancelButton: true,
+                        cancelButtonText: 'Back',
+                        confirmButtonText: 'Yes'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            showLoading();
+                            $.ajax({
+                                url: "https://pt77au.club/game/click",
+                                method: 'POST',
+                                data: {game_short_name: game_short_name},
+                                headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+                                success: function(data) {
+                                    if(data.success == true){
+                                        switch(data.message){
+                                            case 'Success':
+                                                // $('#wallet_amount').html(`AUD 0.00`);
+                                                window.location.href = data.url;
+                                                break;
+                                            
+                                            case 'User Credential':
+                                                showGameAccount(data.credential, data.gameinfo);
+                                                break;
+                                            
+                                            case 'Game List':
+                                                window.location.href = data.url;
+                                                break;
+                                            
+                                            // case 'Lottery':
+                                            //     showTTGame(data.game);
+                                            //     break;
+                                            
+                                            default:
+                                                setDefaultSwal('error', '', "Failed to start game, please try again.");
+                                        }
+                                    }
+                                    else{
+                                        setDefaultSwal('error', '', data.message);
+                                    }
+                                },
+                                error: function(){
+                                    setDefaultSwal('error','', "Failed to start game, please try again.");
+                                },
+                                complete: function(){
+                                    hideLoading();
+                                }
+                            })
+                        }
+                    });
+                }else{
+                    $.ajax({
+                        url: "https://pt77au.club/game/click",
+                        method: 'POST',
+                        data: {game_short_name: game_short_name},
+                        headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+                        success: function(data) {
+                            if(data.success == true){
+                                switch(data.message){
+                                    case 'Success':
+                                        
+                                        window.location.href = data.url;
+                                        break;
+                                    
+                                    case 'User Credential':
+                                        showGameAccount(data.credential, data.gameinfo);
+                                        break;
+                                    
+                                    case 'Game List':
+                                        window.location.href = data.url;
+                                        break;
+                                    
+                                    case 'Lottery':
+                                        showTTGame(data.game);
+                                        break;
+                                    
+                                    default:
+                                        setDefaultSwal('error', '', "Failed to start game, please try again.");
+                                }
+                            }
+                            else{
+                                setDefaultSwal('error', '', data.message);
+                            }
+                        },
+                        error: function(){
+                            setDefaultSwal('error','', "Failed to start game, please try again.");
+                        },
+                        complete: function(){
+                            hideLoading();
+                        }
+                    })
+                }
+        }
+        
+    }
+
+    function homePageOpenGame(game_list_id){
+        showLoading();
+        if(checkLogin()){
+            var can_bonus = 0;
+            if(can_bonus == 1){
+                hideLoading();
+                Swal.fire({
+                    icon: 'info',
+                    title: '',
+                    text:"Entering game without claim any bonus? Bonus cannot be claimed after join game!",
+                    showCancelButton: true,
+                    cancelButtonText: 'Back',
+                    confirmButtonText: 'Yes'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        showLoading();
+                        $.ajax({
+                            url: "https://pt77au.club/game/homeopengame",
+                            method: 'POST',
+                            data: {game_list_id: game_list_id},
+                            headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+                            success: function(data) {
+                                if(data.success == true){
+                                    // $('#wallet_amount').html(`AUD `+data.wallet);
+                                    window.location.href = data.url;
+                                }
+                                else{
+                                    // $('#wallet_amount').html(`AUD `+data.wallet);
+                                    setDefaultSwal('error', '', data.msg);
+                                }
+                            },
+                            error: function(data){
+                                setDefaultSwal('error','', "Failed to start game, please try again.");
+                            },
+                            complete: function(){
+                                hideLoading();
+                            }
+                        })
+                    }
+                });
+            }else{
+                $.ajax({
+                    url: "https://pt77au.club/game/homeopengame",
+                    method: 'POST',
+                    data: {game_list_id: game_list_id},
+                    headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+                    success: function(data) {
+                        if(data.success == true){
+                            // $('#wallet_amount').html(`AUD `+data.wallet);
+                            window.location.href = data.url;
+                        }
+                        else{
+                            // $('#wallet_amount').html(`AUD `+data.wallet);
+                            setDefaultSwal('error', '', data.msg);
+                        }
+                    },
+                    error: function(data){
+                        setDefaultSwal('error','', "Failed to start game, please try again.");
+                    },
+                    complete: function(){
+                        hideLoading();
+                    }
+                })
+            }
+        }
+    }
+
+
+    function deposit_game(e) {
+        showLoading();
+        const btn = $(e);
+        $(btn).prop('disabled', true);
+        // $('#wallet_amount').html(`AUD 0.00`);
+        const game = $(btn).attr('game') ?? '-';
+        
+        $.ajax({
+            url: "https://pt77au.club/game/apk_deposit",
+            method: 'POST',
+            data: {game_id: game},
+            headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+            success: function(data) {
+                if(data.success){
+                    setDefaultSwal('success','',data.message);
+                    if (data.open_game_link != null) {
+                        window.open(data.open_game_link, '_blank');
+                    }
+                }
+                else{
+                    setDefaultSwal('error','',data.message);
+                }
+            },
+            error: function(){
+                setDefaultSwal('error','', "Failed to deposit, please try again.");
+            },
+            complete: function(){
+                hideLoading();
+                $(btn).prop('disabled', false);
+            }
+        });
+    }
+    
+    function showTTGame(game){
+        //openPopup('apk-lottery-info');
+        $('#tt-game-id').val(game.id);
+        $('#tt-game-image').attr('src', "https://pt77au.club/img2/games/__GAMENAME__.png".replace('__GAMENAME__', game.game_short_name) ?? "https://pt77au.club/img2/games/game.png");
+        $('#tt-game-name').html(game.game_name ?? 'Game Name');
+        $('#modal-tt-game').show();
+        // document.getElementById('play_game_id').value = game.id;
+        // document.getElementById('tt_wallet_amount').value = tt_amount;
+    }
+
+    function showGameAccount(user, game){
+        $('#single-game-image').attr('src', "https://pt77au.club/img2/games/__GAMENAME__.png".replace('__GAMENAME__', game.short_name) ?? "https://pt77au.club/img2/games/game.png");
+        $('#single-game-name').html(game.game_name ?? 'Game Name');
+        $('#game-credential-username').val(user.game_login_id ?? '-');
+        $('#game-credential-password').val(user.password ?? '-');
+        $('#btn-deposit-apk').attr('game', user.game_id ?? '-');
+        $('#btn-download-apk').attr('href', game.download_link ?? '#');
+
+        let targeted = ['pussy888','mega888','918kiss','scr888','918kaya','great_wall_99_2'];
+        $('#game-notice').html('');
+        if(targeted.includes(game.short_name)){
+            $('#game-notice').html("*** Fishing Game is Banned *** <br> *** Not allowed to save free game ***");
+        }
+
+        $('#modal-game-credential').show();
+    }
+
+    function copyToClipboard(text) {
+        var input = document.createElement('textarea');
+        input.innerHTML = text;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+    }
+
+    /** SWIPER **/
+    var swiper = new Swiper('#hero-swiper', {
+        loop: true,
+        autoplay: {
+            delay: 5000, // 5 seconds per slide
+            disableOnInteraction: false,
+        },
+        pagination: {
+            el: '.swiper-pagination',
+            clickable: true,
+        }
+    });
+
+    var progressBar = document.querySelector('.swiper-progress-bar');
+    swiper.on('slideChange', function () {
+        progressBar.style.transition = 'none';
+        progressBar.style.width = '0%';
+        setTimeout(function () {
+            progressBar.style.transition = `width ${swiper.params.autoplay.delay}ms linear`;
+            progressBar.style.width = '100%';
+        }, 50);
+    });
+
+
+    swiper.on('autoplayStart', function () {
+        progressBar.style.transition = `width ${swiper.params.autoplay.delay}ms linear`;
+        progressBar.style.width = '100%';
+    });
+
+    function startProgressBar() {
+    progressBar.style.transition = 'none';
+    progressBar.style.width = '0%';
+    setTimeout(function () {
+        progressBar.style.transition = `width ${swiper.params.autoplay.delay}ms linear`;
+        progressBar.style.width = '100%';
+    }, 50);
+    }
+
+    startProgressBar();
+
+    function shareOnWhatsApp() {
+        var message = 'JOIN '+"PT77"+' & ENJOY FREE BONUS NOW!!\nhttps://pt77au.club/' + encodeURIComponent("");
+        var url = 'whatsapp://send?text=' + encodeURIComponent(message);
+        window.location.href = url;
+    }
+    
+    function shareOnTelegram() {
+        var message = 'JOIN '+"PT77"+' & ENJOY FREE BONUS NOW!!\nhttps://pt77au.club/' + encodeURIComponent("");
+        var url = 'https://telegram.me/share/url?text=' + encodeURIComponent(message);
+        window.open(url, '_blank');
+    }
+    
+    function shareOnFacebook() {
+        var shareUrl = 'https://pt77au.club/' + encodeURIComponent("");
+        var url = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
+        window.open(url, '_blank');
+    }
+
+    function shareOnTwitter() {
+        var message = 'JOIN '+"PT77"+' & ENJOY FREE BONUS NOW!!\nhttps://pt77au.club/' + encodeURIComponent("");
+        var url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(message);
+        window.open(url, '_blank');
+    }
+
+    function burn_credit(){
+        if(checkLogin()){
+            showLoading();
+            $.ajax({
+                url: "https://pt77au.club/request_burn",
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': '414rskDdb6Zk5ejeCp0nDSmw4z9bZbWkO5suAJvR'},
+                success: function(response){
+                    if(response.success == false){
+                        setDefaultSwal('error','',response.message);
+                    }    
+                    try{
+                        $('#wallet_amount').html(`AUD ${response.main_wallet}`);
+                        if(response.main_wallet > response.maximum){
+                            setDefaultSwal('error','', "Only wallet lower than __AMOUNT__ can be empty".replace('__AMOUNT__', `AUD ${response.maximum}`));
+                            $('#btn-burn').prop('disabled',false);
+                            $('#confirm-burn-wrapper').addClass('hide');
+                            $('#burn-note').removeClass('hide');
+                        }
+                        // else if(response.main_wallet < 0.01){
+                        //     setDefaultSwal('error','', "Your current balance is __AMOUNT__".replace('__AMOUNT__',"AUD 0.00"));
+                        // }
+                        else{
+                            $('.burn-current-amount').html(`AUD ${response.main_wallet}`);
+                            $('#btn-burn').prop('disabled',false);
+                            $('#confirm-burn-wrapper').removeClass('hide');
+                            $('#burn-note').addClass('hide');
+                            $('#modal-burn-credit').show();
+                        }
+                    }
+                    catch(e){
+                        console.log(e);
+                    }
+                    
+                },
+                error: function(){
+                    setDefaultSwal('error','', "There is something wrong, please try again.");
+                },
+                complete: function(){
+                    hideLoading();
+                }
+            })
+        }
+    }
+
+    function submit_burn(){
+        let e = document.getElementById('confirm-burn');
+        let btn = document.getElementById('btn-burn');
+        btn.disabled = e.checked ? false : true;
+    }
+
+    function notAllowToPlay(){
+        setDefaultSwal('error', '', "The game is not included in the list of bonus-eligible games.");
+    }
+</script>
+        <script>
+           try{
+                const eventSource = new EventSource(`https://sse.pt77au.club/sse/main?token=${localStorage.getItem('chat_token')}`); 
+                eventSource.onmessage = function(event) {
+                    const data = JSON.parse(event.data);
+                    switch(data.type){
+                        case 'unread':
+                            try{
+                                if(data.count > 0){
+                                    document.getElementById('unread-count').classList.remove('hide');
+                                }
+                                else{
+                                    document.getElementById('unread-count').classList.add('hide');
+                                }
+                            }
+                            catch(e){
+                                console.log(e);
+                            }
+                        break;
+                    }
+                };
+
+                eventSource.onerror = function(event) {
+                    console.error("SSE connection error:", event);
+                    eventSource.close()
+                };
+            }
+            catch(e){
+                console.log(e)
+            }
+        </script>
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"version":"2024.11.0","token":"7e35374fc7f5486ca8e9b2e3189556c8","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+    <script>
+    $( document ).ready(function() {
+                
+           
+        
+          
+            });
+</script>
+
+
+</html>
+
