@@ -2,7 +2,7 @@
 
 ## Phase 1: Foundation & Research
 - [x] Task: Create a research script to analyze existing bonus name variations in the database to determine an optimal similarity threshold. 7e10758
-- [ ] Task: Select a string similarity library (Evaluate `difflib` vs `thefuzz`) and prototype a comparison function.
+- [x] Task: Select a string similarity library (Evaluate `difflib` vs `thefuzz`) and prototype a comparison function. 74411de
 - [ ] Task: Create a dedicated test suite `tests/test_deduplication.py` with test cases for matching and non-matching strings.
 
 ## Phase 2: Implementation
