@@ -6,7 +6,7 @@
 - [x] Task: Create a dedicated test suite `tests/test_deduplication.py` with test cases for matching and non-matching strings. b065f05
 
 ## Phase 2: Implementation
-- [ ] Task: Implement the fuzzy matching logic in a new function `is_fuzzy_duplicate(new_name, existing_names, threshold)` in `filter.py`.
+- [x] Task: Implement the fuzzy matching logic in a new function `is_fuzzy_duplicate(new_name, existing_names, threshold)` in `filter.py`. 458b778
 - [ ] Task: Refactor the `main.py` worker loop to use the new fuzzy matching logic during the deduplication step.
   - *Subtask:* Write unit tests for the integration logic.
   - *Subtask:* Implement the refactored logic.
