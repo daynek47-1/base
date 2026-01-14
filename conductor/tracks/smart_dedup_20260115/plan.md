@@ -7,10 +7,10 @@
 
 ## Phase 2: Implementation
 - [x] Task: Implement the fuzzy matching logic in a new function `is_fuzzy_duplicate(new_name, existing_names, threshold)` in `filter.py`. 458b778
-- [ ] Task: Refactor the `main.py` worker loop to use the new fuzzy matching logic during the deduplication step.
-  - *Subtask:* Write unit tests for the integration logic.
-  - *Subtask:* Implement the refactored logic.
-- [ ] Task: Update the database update logic to merge records (update `mirrors` and `sl` timestamp) when a fuzzy match is found, instead of inserting a new row.
+- [x] Task: Refactor the `main.py` worker loop to use the new fuzzy matching logic during the deduplication step. 1dff378
+  - [x] Subtask: Write unit tests for the integration logic.
+  - [x] Subtask: Implement the refactored logic.
+- [x] Task: Update the database update logic to merge records (update `mirrors` and `sl` timestamp) when a fuzzy match is found, instead of inserting a new row. 1dff378
 
 ## Phase 3: Validation & Optimization
 - [ ] Task: Run the scraper in a dry-run or staging mode to verify that duplicates are being merged correctly without false positives.
