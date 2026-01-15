@@ -4,7 +4,7 @@ def I():
   CREATE TABLE IF NOT EXISTS t(u TEXT PRIMARY KEY,m,p,g,a INT DEFAULT 1,ts DATETIME,status TEXT DEFAULT 'active',failure_count INTEGER DEFAULT 0,retest_count INTEGER DEFAULT 0,username TEXT,alts_tried TEXT DEFAULT '[]');
   CREATE TABLE IF NOT EXISTS proxy_health (proxy TEXT PRIMARY KEY, burn_count INTEGER DEFAULT 0, last_burn_ts DATETIME, status TEXT DEFAULT 'active');
   CREATE TABLE IF NOT EXISTS ip_cache (ip TEXT PRIMARY KEY, score INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP);
-  CREATE TABLE IF NOT EXISTS b(uid TEXT PRIMARY KEY,eid,u,v REAL,pv REAL,w REAL,c REAL,t,raw,h,exp DATETIME,fp TEXT,mirrors TEXT,s1 DATETIME DEFAULT CURRENT_TIMESTAMP,sl DATETIME);
+  CREATE TABLE IF NOT EXISTS b(uid TEXT PRIMARY KEY,eid,u,v REAL,pv REAL,w REAL,c REAL,t,raw,h,exp DATETIME,fp TEXT,mirrors TEXT,s1 DATETIME DEFAULT CURRENT_TIMESTAMP,sl DATETIME,verified BOOLEAN DEFAULT 0,manual_note TEXT);
   CREATE TABLE IF NOT EXISTS s(uid,u,ck BLOB,data BLOB,ua,ip,ok INT DEFAULT 1,ts DATETIME DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(uid,u));
   CREATE TABLE IF NOT EXISTS m(rid,ts DATETIME DEFAULT CURRENT_TIMESTAMP,dur REAL,cnt INT,new INT,spv REAL,err INT);
   CREATE TABLE IF NOT EXISTS l(id INTEGER PRIMARY KEY,ts DATETIME DEFAULT CURRENT_TIMESTAMP,lvl,src,msg);
@@ -49,3 +49,30 @@ def update_verification_status(url, status):
     """
     query = "UPDATE t SET verification_status=?, manual_verified_at=CURRENT_TIMESTAMP WHERE u=?"
     Q(query, (status, url))
+
+def export_diagnostic_report(url):
+    """
+    Finds the latest debug HTML for a site and copies it to data/audit_reports.
+    Returns the path to the report file.
+    """
+    import os
+    import shutil
+    import glob
+    
+    clean_url = url.replace('https://', '').replace('http://', '').replace('/', '_').replace(':', '_')
+    debug_files = glob.glob(f"data/debug/*{clean_url}*.html")
+    
+    if not debug_files:
+        return None
+        
+    # Get the latest one
+    latest_debug = max(debug_files, key=os.path.getmtime)
+    
+    report_dir = "data/audit_reports"
+    os.makedirs(report_dir, exist_ok=True)
+    
+    report_name = f"report_{clean_url}.html"
+    report_path = os.path.join(report_dir, report_name)
+    
+    shutil.copy(latest_debug, report_path)
+    return report_path

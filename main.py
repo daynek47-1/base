@@ -60,16 +60,18 @@ def p_dd(b, mc, u, fp, pv, ex):
     Handles deduplication logic.
     """
     # 1. Exact Fingerprint Match
-    ex_rec = d.Q("SELECT uid, mirrors FROM b WHERE fp=?", (fp,))
+    ex_rec = d.Q("SELECT uid, mirrors, verified FROM b WHERE fp=?", (fp,))
     if ex_rec:
-        uid, mr = ex_rec[0]
+        uid, mr, ver = ex_rec[0]
+        if ver: return uid # Don't touch verified records
+        
         if u not in str(mr):
             nmr = f"{mr},{u}"
             d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))
         return uid
 
     # 2. Fuzzy Name Match
-    ex_b = d.Q("SELECT name, uid, mirrors FROM b WHERE mname=?", (mc,))
+    ex_b = d.Q("SELECT name, uid, mirrors, verified FROM b WHERE mname=?", (mc,))
     ex_ns = [row[0] for row in ex_b if row[0]]
     
     fz_nm = f.i_fd(b.get('name'), ex_ns)
@@ -77,7 +79,9 @@ def p_dd(b, mc, u, fp, pv, ex):
     if fz_nm:
         m_rec = next((row for row in ex_b if row[0] == fz_nm), None)
         if m_rec:
-            uid, mr = m_rec[1], m_rec[2]
+            uid, mr, ver = m_rec[1], m_rec[2], m_rec[3]
+            if ver: return uid
+            
             if u not in str(mr):
                 nmr = f"{mr},{u}"
                 d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))

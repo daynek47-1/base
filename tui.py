@@ -1,12 +1,35 @@
 
-import logging
-from textual.app import App, ComposeResult
-from textual.containers import Container, Vertical, Horizontal
-from textual.widgets import Header, Footer, Static, DataTable, Log, Label, Button, Sparkline, TabbedContent, TabPane
+from textual.widgets import Header, Footer, Static, DataTable, Log, Label, Button, Sparkline, TabbedContent, TabPane, Input
 from textual.screen import ModalScreen
 from textual.binding import Binding
 from shared_state import st
 import db as d
+
+class OverwriteModal(ModalScreen):
+    # ... (previous code)
+
+class AddURLModal(ModalScreen):
+    def compose(self) -> ComposeResult:
+        with Vertical(id="modal_container"):
+            yield Label("Add New URL to Staging")
+            yield Input(placeholder="https://new-site.com", id="new_url")
+            yield Horizontal(
+                Button("Stage URL ➕", variant="success", id="stage_save"),
+                Button("Cancel", id="stage_cancel"),
+                id="stage_row"
+            )
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "stage_cancel":
+            self.dismiss()
+            return
+        
+        if event.button.id == "stage_save":
+            url = self.query_one("#new_url", Input).value
+            if url:
+                with open("data/staging_urls.txt", "a") as f:
+                    f.write(f"\n{url}")
+                self.dismiss(True)
 
 class AuditModal(ModalScreen):
     def __init__(self, url: str):
@@ -15,16 +38,29 @@ class AuditModal(ModalScreen):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="modal_container"):
-            yield Label(f"Audit URL: {self.url}")
+            yield Label(f"[bold]Audit URL:[/bold] {self.url}")
+            
+            yield Label("Paste Site JSON API Response:")
+            yield TextArea(id="json_input", classes="json_box")
+            yield Button("Parse & Auto-Fill ⚡", variant="primary", id="btn_parse_json")
+            
+            yield Label("Manual Overwrite:")
+            yield Horizontal(
+                Input(placeholder="Bonus Name", id="in_name"),
+                Input(placeholder="Amount", id="in_amount"),
+                classes="form_row"
+            )
+            yield Horizontal(
+                Input(placeholder="Rollover", id="in_rollover"),
+                Input(placeholder="Min/Max WD", id="in_withdraw"),
+                classes="form_row"
+            )
+            
             yield Horizontal(
                 Button("Verified ✅", variant="success", id="audit_verified"),
                 Button("Broken Link 🔗", variant="error", id="audit_broken"),
-                id="audit_row_1"
-            )
-            yield Horizontal(
                 Button("Fix Parser 🛠️", variant="warning", id="audit_fix_parser"),
-                Button("Manual Only ✍️", variant="primary", id="audit_manual"),
-                id="audit_row_2"
+                id="audit_row_1"
             )
             yield Button("Cancel", id="audit_cancel")
 
@@ -33,16 +69,78 @@ class AuditModal(ModalScreen):
             self.dismiss()
             return
         
+        if event.button.id == "btn_parse_json":
+            self.parse_json_input()
+            return
+
         status_map = {
             "audit_verified": "verified",
             "audit_broken": "broken_link",
             "audit_fix_parser": "parser_fix_needed",
-            "audit_manual": "manual_only"
         }
         
         if event.button.id in status_map:
-            d.update_verification_status(self.url, status_map[event.button.id])
+            status = status_map[event.button.id]
+            d.update_verification_status(self.url, status)
+            
+            if status == "parser_fix_needed":
+                report_path = d.export_diagnostic_report(self.url)
+                if report_path:
+                    self.app.notify(f"Diagnostic report exported: {report_path}")
+                else:
+                    self.app.notify("No debug HTML found for this site", variant="warning")
+            
+            if status == "manual_only":
+                self.dismiss("trigger_overwrite")
+                return
+
             self.dismiss(True)
+
+    def parse_json_input(self) -> None:
+        raw = self.query_one("#json_input", TextArea).text
+        try:
+            data = json.loads(raw)
+            # Find bonus/promotions
+            bonuses = data.get('data', {}).get('bonus', []) + data.get('data', {}).get('promotions', [])
+            if not bonuses and isinstance(data, list): bonuses = data
+            
+            if bonuses:
+                b = bonuses[0] # Pick first
+                self.query_one("#in_name", Input).value = str(b.get('name', ''))
+                self.query_one("#in_amount", Input).value = str(b.get('amount', ''))
+                self.query_one("#in_rollover", Input).value = str(b.get('rollover', ''))
+                self.notify("JSON parsed successfully")
+                
+                # Check for mirrors
+                self.check_mirrors(raw)
+            else:
+                self.notify("No bonuses found in JSON", variant="error")
+        except Exception as e:
+            self.notify(f"JSON Error: {e}", variant="error")
+
+    def check_mirrors(self, text: str) -> None:
+        import re
+        mirrors = re.findall(r'https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', text)
+        if mirrors:
+            with open('data/staging_urls.txt', 'a') as f:
+                for m in mirrors:
+                    if m != self.url:
+                        f.write(f"{m}\n")
+            self.notify(f"Staged {len(mirrors)} potential mirrors")
+
+    def save_audit(self, status: str) -> None:
+        d.update_verification_status(self.url, status)
+        
+        # Save manual data if present
+        name = self.query_one("#in_name", Input).value
+        if name:
+            amount = self.query_one("#in_amount", Input).value
+            uid = f"manual|{self.url}"
+            # Insert into b as verified
+            d.Q("""
+                REPLACE INTO b (uid, u, name, v, verified, sl, raw) 
+                VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP, ?)
+            """, (uid, self.url, name, amount, '{"source": "manual"}'))
 
 class WorkerMatrix(DataTable):
     def on_mount(self) -> None:
@@ -133,6 +231,19 @@ class ConductorApp(App):
         align: center middle;
     }
 
+    #modal_container_large {
+        width: 80%;
+        height: auto;
+        border: thick $primary;
+        background: $surface;
+        padding: 1;
+        align: center middle;
+    }
+
+    #modal_container_large Input {
+        margin-bottom: 1;
+    }
+
     #modal_container Label {
         margin-bottom: 1;
         text-align: center;
@@ -143,7 +254,7 @@ class ConductorApp(App):
         margin: 1;
     }
 
-    #audit_row_1, #audit_row_2 {
+    #audit_row_1, #audit_row_2, #ov_row {
         height: auto;
         align: center middle;
     }

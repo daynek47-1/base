@@ -1,50 +1,41 @@
-
 import sqlite3
 import logging
 
-# Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO)
 
-def migrate_bonus_audit(db_path="data/base.db"):
-    """
-    Adds manual verification columns to the bonuses table (b).
-    """
+def migrate_audit_cols(db_path="data/base.db"):
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     
     try:
-        logging.info("Checking if columns exist in table 'b'...")
         cursor.execute("PRAGMA table_info(b)")
-        columns = [row[1] for row in cursor.fetchall()]
+        cols = [info[1] for info in cursor.fetchall()]
         
-        if 'manual_verified_at' not in columns:
-            logging.info("Adding 'manual_verified_at' column to table 'b'...")
-            cursor.execute("ALTER TABLE b ADD COLUMN manual_verified_at DATETIME")
-        
-        if 'verification_status' not in columns:
-            logging.info("Adding 'verification_status' column to table 'b'...")
-            cursor.execute("ALTER TABLE b ADD COLUMN verification_status TEXT DEFAULT 'pending'")
+        if 'verified' not in cols:
+            logging.info("Adding 'verified' column to table b...")
+            cursor.execute("ALTER TABLE b ADD COLUMN verified BOOLEAN DEFAULT 0")
             
-        # Also add to table 't' (sites) if we want to audit URLs themselves
+        if 'manual_note' not in cols:
+            logging.info("Adding 'manual_note' column to table b...")
+            cursor.execute("ALTER TABLE b ADD COLUMN manual_note TEXT")
+
+        # Also ensure table 't' has verification columns if missing
         cursor.execute("PRAGMA table_info(t)")
-        columns_t = [row[1] for row in cursor.fetchall()]
-        
-        if 'manual_verified_at' not in columns_t:
-            logging.info("Adding 'manual_verified_at' column to table 't'...")
+        cols_t = [info[1] for info in cursor.fetchall()]
+        if 'verification_status' not in cols_t:
+            logging.info("Adding 'verification_status' to table t...")
+            cursor.execute("ALTER TABLE t ADD COLUMN verification_status TEXT")
+        if 'manual_verified_at' not in cols_t:
+            logging.info("Adding 'manual_verified_at' to table t...")
             cursor.execute("ALTER TABLE t ADD COLUMN manual_verified_at DATETIME")
-            
-        if 'verification_status' not in columns_t:
-            logging.info("Adding 'verification_status' column to table 't'...")
-            cursor.execute("ALTER TABLE t ADD COLUMN verification_status TEXT DEFAULT 'pending'")
 
         conn.commit()
-        logging.info("Migration for bonus audit completed successfully.")
-        
-    except sqlite3.Error as e:
+        logging.info("Audit migration complete.")
+    except Exception as e:
         logging.error(f"Migration failed: {e}")
         conn.rollback()
     finally:
         conn.close()
 
 if __name__ == "__main__":
-    migrate_bonus_audit()
+    migrate_audit_cols()
