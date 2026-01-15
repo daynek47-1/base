@@ -20,7 +20,40 @@ import network_health as nh
 import web_server as w
 import requests
 import sys
-from shared_state import state as st
+from shared_state import st
+
+def h_ss(u, un):
+    """Handle scrape success."""
+    d.Q("UPDATE t SET status='active', failure_count=0, retest_count=0, username=? WHERE u=?", (un, u))
+
+def h_sf(u, ac=None):
+    """Handle scrape failure."""
+    r = d.Q("SELECT status, failure_count, retest_count, alts_tried FROM t WHERE u=?", (u,))
+    if not r: return
+    st, fc, rc, at = r[0]
+    at = json.loads(at) if at else []
+    
+    if st == 'active':
+        nfc = fc + 1
+        if nfc >= 5:
+            d.Q("UPDATE t SET status='purgatory', failure_count=5 WHERE u=?", (u,))
+        else:
+            d.Q("UPDATE t SET failure_count=? WHERE u=?", (nfc, u))
+    elif st == 'purgatory':
+        nrc = rc + 1
+        # If ac (all_creds) is provided, we check if all are in at (alts_tried)
+        exhausted = False
+        if ac:
+            # Assume ac is list of usernames
+            for user in ac:
+                if user not in at:
+                    at.append(user)
+            exhausted = True # Since we tried ALL in one session as per spec 3b
+        
+        if nrc >= 5 and exhausted:
+            d.Q("UPDATE t SET status='pruned', retest_count=?, alts_tried=? WHERE u=?", (nrc, json.dumps(at), u))
+        else:
+            d.Q("UPDATE t SET retest_count=?, alts_tried=? WHERE u=?", (nrc, json.dumps(at), u))
 
 def p_dd(b, mc, u, fp, pv, ex):
     """
@@ -56,14 +89,15 @@ def p_dd(b, mc, u, fp, pv, ex):
          (uid, b.get('id'), u, b.get('amount',0), pv, json.dumps(b), ex.isoformat() if ex else None, fp, u, mc, b.get('name')))
     return None
 
-def wrk(tks, wid, sts, lx, N, ips, sr):
-    s = n.s()
+def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax):
+    px = pxs[wid % len(pxs)] if pxs else None
+    s = n.s(px)
     tmp = f'data/tmp_{wid}.csv'
-    io.CSV_INIT(md.H, tmp)
+    io.ci(md.H, tmp)
 
     for url, l, pw in tks:
-        if st.is_stopped: break
-        st.wait_for_resume()
+        if st.ist: break
+        st.wfr()
 
         with lx['idx']:
             sts['idx'] += 1
@@ -73,6 +107,10 @@ def wrk(tks, wid, sts, lx, N, ips, sr):
         time.sleep(random.uniform(c.MIN_DELAY, c.MAX_DELAY))
         
         try:
+            # Check current status
+            r_st = d.Q("SELECT status FROM t WHERE u=?", (url,))
+            curr_st = r_st[0][0] if r_st else 'active'
+
             t = n.g(s, url)
             mid, mn = p.g_md(t)
             ep = ap.g_au(url)
@@ -89,15 +127,29 @@ def wrk(tks, wid, sts, lx, N, ips, sr):
                 except: pass
             
             if not ud:
-                ud = au.login(s, ep, l, pw, mid)
-                io.S(l, url, s.cookies, ud)
+                try:
+                    ud = au.ln(s, ep, l, pw, mid)
+                except Exception as e:
+                    if curr_st in ['purgatory', 'pruned']:
+                        for alt_l, alt_p in ax:
+                            if alt_l == l: continue
+                            try:
+                                ud = au.ln(s, ep, alt_l, alt_p, mid)
+                                if ud:
+                                    l = alt_l
+                                    break
+                            except: pass
+                    if not ud: raise e
             
             try:
                 r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
-            except:
-                ud = au.login(s, ep, l, pw, mid)
+            except Exception as e:
+                # If data fetch fails, maybe retry login once with current user
+                ud = au.ln(s, ep, l, pw, mid)
                 io.S(l, url, s.cookies, ud)
                 r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
+
+            h_ss(url, l)
 
             if sr:
                 try:
@@ -113,7 +165,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr):
             is_exp = False
             
             for b in B:
-                k = md.norm(b)
+                k = md.nm(b)
                 pv = f.c_pv(k)
                 ex = f.e_ex(str(k.get('name','')) + str(k.get('claimcondition','')))
                 fp = f.g_fp(k)
@@ -123,7 +175,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr):
                 
                 p_dd(k, mn, url, fp, pv, ex)
                 
-                io.CSV_APPEND(md.H, md.row(k, url, mn, pv, 1), tmp)
+                io.ca(md.H, md.rw(k, url, mn, pv, 1), tmp)
 
             with lx['stats']:
                 sts['tot'] += sb
@@ -132,7 +184,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr):
                 c_suc = sts['suc']
             
             el = time.perf_counter() - t_start
-            u.update({
+            u.up({
                 'index': c_idx,
                 'successes': c_suc,
                 'failures': sts['fail'],
@@ -177,9 +229,10 @@ def wrk(tks, wid, sts, lx, N, ips, sr):
                         f_debug.write(t if 't' in locals() else "No HTML captured")
                 except: pass
             
-            io.ERR(f"E{ec}", url, es)
+            io.err(f"E{ec}", url, es)
+            h_sf(url, [u for u, p in ax])
             
-            u.update({
+            u.up({
                 'index': c_idx,
                 'successes': sts['suc'],
                 'failures': c_fail,
@@ -198,22 +251,22 @@ if __name__ == "__main__":
         print("Usage: python main.py [OPTIONS]")
         sys.exit(0)
 
-    u.VERBOSITY = "min"
+    u.VB = "min"
     if "-v" in sys.argv:
         idx = sys.argv.index("-v")
         if idx + 1 < len(sys.argv) and sys.argv[idx + 1] in ["min", "med", "max"]:
-            u.VERBOSITY = sys.argv[idx + 1]
+            u.VB = sys.argv[idx + 1]
         else:
-            u.VERBOSITY = "med"
+            u.VB = "med"
     elif "--verbose" in sys.argv:
         idx = sys.argv.index("--verbose")
         if idx + 1 < len(sys.argv) and sys.argv[idx + 1] in ["min", "med", "max"]:
-            u.VERBOSITY = sys.argv[idx + 1]
+            u.VB = sys.argv[idx + 1]
         else:
-            u.VERBOSITY = "med"
+            u.VB = "med"
 
     d.I()
-    io.CSV_INIT(md.H)
+    io.ci(md.H)
     threading.Thread(target=w.start_server, daemon=True).start()
     
     sr = "--raw" in sys.argv or "-r" in sys.argv
@@ -227,15 +280,15 @@ if __name__ == "__main__":
         sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
         lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
         
-        ips, _ = nh.check_ip_health(c.IP_KEY)
+        ips, _ = nh.c_ih(c.IP_KEY)
         px = c.g_px()
-        nw = 10 if px else 1
+        nw = 2 if px else 1
         nw = min(nw, N)
         
         cks = [tks[i::nw] for i in range(nw)]
         
         with cf.ThreadPoolExecutor(max_workers=nw) as ex:
-            fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr) for i in range(nw)]
+            fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax) for i in range(nw)]
             cf.wait(fts)
             
         for i in range(nw):
@@ -244,8 +297,8 @@ if __name__ == "__main__":
                 with open(tmp, 'r') as f_in:
                     reader = csv.DictReader(f_in)
                     for row in reader:
-                        io.CSV_APPEND(md.H, row)
+                        io.ca(md.H, row)
                 os.remove(tmp)
                 
     except Exception as e:
-        io.ERR("FATAL", "500", str(e))
+        io.err("FATAL", "500", str(e))
