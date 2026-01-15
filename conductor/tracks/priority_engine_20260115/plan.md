@@ -1,10 +1,10 @@
 # Plan: Priority Engine & Site Lifecycle (Purgatory/Pruned)
 
-## Phase 1: Database Schema & Model Updates
+## Phase 1: Database Schema & Model Updates [checkpoint: 83b95f7]
 - [x] Task: Create a migration script `util/migrate_health_columns.py` to add `status`, `failure_count`, `retest_count`, `username`, and `alts_tried` to the `discovered_urls` table. b2dbdd8
-- [ ] Task: Update `models.py` (or the relevant DB access layer in `db.py`) to include the new fields and default values.
-- [ ] Task: Write unit tests in `tests/test_db_schema.py` to verify the new columns exist and handle JSON/text for `alts_tried` correctly.
-- [ ] Task: Conductor - User Manual Verification 'Database Schema & Model Updates' (Protocol in workflow.md)
+- [x] Task: Update `models.py` (or the relevant DB access layer in `db.py`) to include the new fields and default values. 83b95f7
+- [x] Task: Write unit tests in `tests/test_db_schema.py` to verify the new columns exist and handle JSON/text for `alts_tried` correctly. 83b95f7
+- [x] Task: Conductor - User Manual Verification 'Database Schema & Model Updates' (Protocol in workflow.md) 83b95f7
 
 ## Phase 2: Priority Engine - Active Site Ranking
 - [ ] Task: Write unit tests in `tests/test_priority_engine.py` for a new `get_next_urls` function that ranks sites by historical success.
