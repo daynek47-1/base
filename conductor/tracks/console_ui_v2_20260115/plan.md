@@ -18,11 +18,11 @@
 - [x] Task: Add `Sparkline` widgets to the Sidebar for Success/Fail trends.
 - [x] Task: Conductor - User Manual Verification 'Visual Enhancements' (Protocol in workflow.md)
 
-## Phase 3: Integration with Main Loop
-- [ ] Task: Refactor `main.py` to initialize the Textual App and run the scraper in a background thread.
-- [ ] Task: Update `wrk` in `main.py` to emit detailed status events (Status, Metrics, Network) to the UI bridge.
-- [ ] Task: Wire up the Sparklines to receive real-time data updates.
-- [ ] Task: Conductor - User Manual Verification 'Integration with Main Loop' (Protocol in workflow.md)
+## Phase 3: Integration with Main Loop [checkpoint: tui_integration]
+- [x] Task: Refactor `main.py` to initialize the Textual App and run the scraper in a background thread.
+- [x] Task: Update `wrk` in `main.py` to emit detailed status events (Status, Metrics, Network) to the UI bridge.
+- [x] Task: Wire up the Sparklines to receive real-time data updates.
+- [x] Task: Conductor - User Manual Verification 'Integration with Main Loop' (Protocol in workflow.md)
 
 ## Phase 4: Polish & System Controls
 - [ ] Task: Implement "Pause/Resume/Stop" buttons or keybindings in the TUI.

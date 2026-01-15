@@ -186,6 +186,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax):
             el = time.perf_counter() - t_start
             u.up({
                 'index': c_idx,
+                'wid': str(wid),
                 'successes': c_suc,
                 'failures': sts['fail'],
                 'total_bonuses': c_tot,
@@ -265,65 +266,82 @@ if __name__ == "__main__":
         else:
             u.VB = "med"
 
-    d.I()
-    io.ci(md.H)
-    threading.Thread(target=w.start_server, daemon=True).start()
-    
-    sr = "--raw" in sys.argv or "-r" in sys.argv
-    sm = "--shuffle" in sys.argv or "-s" in sys.argv
-    
-    try:
-        us, ax = c.p(fs=sm)
-        tks = [(url, l, pw) for l, pw in ax for url in us]
+    def run_scraper(app_instance=None):
+        if app_instance:
+            u.TUI_APP = app_instance
+            
+        d.I()
+        io.ci(md.H)
+        threading.Thread(target=w.start_server, daemon=True).start()
         
-        # Retest Scheduler Logic
+        sr = "--raw" in sys.argv or "-r" in sys.argv
+        sm = "--shuffle" in sys.argv or "-s" in sys.argv
+        
         try:
-            r_cnt = d.Q("SELECT COUNT(*) FROM m")[0][0] + 1
-            if r_cnt % 5 == 0:
-                p_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='purgatory'")]
-                if p_us:
-                    print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
-                    tks += [(url, l, pw) for l, pw in ax for url in p_us]
+            us, ax = c.p(fs=sm)
+            tks = [(url, l, pw) for l, pw in ax for url in us]
             
-            if r_cnt % 125 == 0:
-                pr_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='pruned'")]
-                if pr_us:
-                    print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
-                    tks += [(url, l, pw) for l, pw in ax for url in pr_us]
-        except Exception as e:
-            print(f"Scheduler error: {e}")
-
-        N = len(tks)
-        if N == 0:
-            print("No tasks to perform.")
-            return
-
-        sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
-        lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
-        
-        ips, _ = nh.c_ih(c.IP_KEY)
-        px = c.g_px()
-        nw = 2 if px else 1
-        nw = min(nw, N)
-        
-        cks = [tks[i::nw] for i in range(nw)]
-        
-        with cf.ThreadPoolExecutor(max_workers=nw) as ex:
-            fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax) for i in range(nw)]
-            cf.wait(fts)
-            
-        # Update run metrics
-        d.Q("INSERT INTO m(ts, cnt, new, err) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
-             (sts['tot'], sts['suc'], sts['fail']))
-            
-        for i in range(nw):
-            tmp = f'data/tmp_{i}.csv'
-            if os.path.exists(tmp):
-                with open(tmp, 'r') as f_in:
-                    reader = csv.DictReader(f_in)
-                    for row in reader:
-                        io.ca(md.H, row)
-                os.remove(tmp)
+            # Retest Scheduler Logic
+            try:
+                r_cnt = d.Q("SELECT COUNT(*) FROM m")[0][0] + 1
+                if r_cnt % 5 == 0:
+                    p_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='purgatory'")]
+                    if p_us:
+                        print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
+                        tks += [(url, l, pw) for l, pw in ax for url in p_us]
                 
-    except Exception as e:
-        io.err("FATAL", "500", str(e))
+                if r_cnt % 125 == 0:
+                    pr_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='pruned'")]
+                    if pr_us:
+                        print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
+                        tks += [(url, l, pw) for l, pw in ax for url in pr_us]
+            except Exception as e:
+                print(f"Scheduler error: {e}")
+
+            N = len(tks)
+            if N == 0:
+                print("No tasks to perform.")
+                if app_instance: app_instance.exit()
+                return
+
+            sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
+            lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
+            
+            ips, _ = nh.c_ih(c.IP_KEY)
+            px = c.g_px()
+            nw = 2 if px else 1
+            nw = min(nw, N)
+            
+            cks = [tks[i::nw] for i in range(nw)]
+            
+            with cf.ThreadPoolExecutor(max_workers=nw) as ex:
+                fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax) for i in range(nw)]
+                cf.wait(fts)
+                
+            # Update run metrics
+            d.Q("INSERT INTO m(ts, cnt, new, err) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
+                 (sts['tot'], sts['suc'], sts['fail']))
+                
+            for i in range(nw):
+                tmp = f'data/tmp_{i}.csv'
+                if os.path.exists(tmp):
+                    with open(tmp, 'r') as f_in:
+                        reader = csv.DictReader(f_in)
+                        for row in reader:
+                            io.ca(md.H, row)
+                    os.remove(tmp)
+            
+            if app_instance: app_instance.exit()
+                    
+        except Exception as e:
+            io.err("FATAL", "500", str(e))
+            if app_instance: app_instance.exit()
+
+    if "--no-tui" in sys.argv:
+        run_scraper(None)
+    else:
+        from tui import ConductorApp
+        app = ConductorApp()
+        # We need to run scraper in a thread
+        threading.Thread(target=run_scraper, args=(app,), daemon=True).start()
+        app.run()
