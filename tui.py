@@ -2,19 +2,47 @@
 import logging
 from textual.app import App, ComposeResult
 from textual.containers import Container, Vertical, Horizontal
-from textual.widgets import Header, Footer, Static, DataTable, Log, Label, Button, Sparkline
+from textual.widgets import Header, Footer, Static, DataTable, Log, Label, Button, Sparkline, TabbedContent, TabPane
+from textual.screen import ModalScreen
 from textual.binding import Binding
 from shared_state import st
+import db as d
 
-class TextualLogHandler(logging.Handler):
-    def __init__(self, app_instance):
+class AuditModal(ModalScreen):
+    def __init__(self, url: str):
         super().__init__()
-        self.app_instance = app_instance
+        self.url = url
 
-    def emit(self, record):
-        msg = self.format(record)
-        if self.app_instance.is_running:
-            self.app_instance.call_from_thread(self.app_instance.write_log, msg)
+    def compose(self) -> ComposeResult:
+        with Vertical(id="modal_container"):
+            yield Label(f"Audit URL: {self.url}")
+            yield Horizontal(
+                Button("Verified ✅", variant="success", id="audit_verified"),
+                Button("Broken Link 🔗", variant="error", id="audit_broken"),
+                id="audit_row_1"
+            )
+            yield Horizontal(
+                Button("Fix Parser 🛠️", variant="warning", id="audit_fix_parser"),
+                Button("Manual Only ✍️", variant="primary", id="audit_manual"),
+                id="audit_row_2"
+            )
+            yield Button("Cancel", id="audit_cancel")
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "audit_cancel":
+            self.dismiss()
+            return
+        
+        status_map = {
+            "audit_verified": "verified",
+            "audit_broken": "broken_link",
+            "audit_fix_parser": "parser_fix_needed",
+            "audit_manual": "manual_only"
+        }
+        
+        if event.button.id in status_map:
+            d.update_verification_status(self.url, status_map[event.button.id])
+            self.dismiss(True)
 
 class WorkerMatrix(DataTable):
     def on_mount(self) -> None:
@@ -25,6 +53,19 @@ class WorkerMatrix(DataTable):
         self.add_row("🏠 Local", "⚪ Idle", "-", "✅ 0 | ❌ 0", "127.0.0.1", "Waiting...", key="0")
         for i in range(1, 5):
             self.add_row(f"🤖 Proxy {i}", "⚪ Idle", "-", "✅ 0 | ❌ 0", "-", "Waiting...", key=str(i))
+
+class ResearchBacklog(DataTable):
+    def on_mount(self) -> None:
+        self.cursor_type = "row"
+        self.zebra_stripes = True
+        self.add_columns("URL", "Last Scraped", "Status", "Errors", "Audit Status")
+        self.refresh_backlog()
+
+    def refresh_backlog(self) -> None:
+        self.clear()
+        backlog = d.get_research_backlog(limit=100)
+        for u, ts, status, fc, vs in backlog:
+            self.add_row(u, ts or "NEVER", status, str(fc), vs or "pending")
 
 class SidebarContent(Container):
     def compose(self) -> ComposeResult:
@@ -82,6 +123,30 @@ class ConductorApp(App):
     #spark_failure {
         color: red;
     }
+
+    #modal_container {
+        width: 60%;
+        height: auto;
+        border: thick $primary;
+        background: $surface;
+        padding: 1;
+        align: center middle;
+    }
+
+    #modal_container Label {
+        margin-bottom: 1;
+        text-align: center;
+        width: 100%;
+    }
+
+    #modal_container Button {
+        margin: 1;
+    }
+
+    #audit_row_1, #audit_row_2 {
+        height: auto;
+        align: center middle;
+    }
     """
     
     BINDINGS = [
@@ -93,9 +158,13 @@ class ConductorApp(App):
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
         yield SidebarContent()
-        with Vertical(id="main-container"):
-            yield WorkerMatrix(id="worker_matrix")
-            yield Log(id="log_view")
+        with TabbedContent():
+            with TabPane("Live Monitor", id="tab_live"):
+                with Vertical(id="main-container"):
+                    yield WorkerMatrix(id="worker_matrix")
+                    yield Log(id="log_view")
+            with TabPane("Research", id="tab_research"):
+                yield ResearchBacklog(id="research_backlog")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -146,6 +215,17 @@ class ConductorApp(App):
             self.action_toggle_pause()
         elif event.button.id == "btn_stop":
             self.action_stop_system()
+
+    def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
+        if event.data_table.id == "research_backlog":
+            # URL is in the first column
+            url = event.data_table.get_row(event.row_key)[0]
+            self.push_screen(AuditModal(url), self.handle_audit_result)
+
+    def handle_audit_result(self, result: bool) -> None:
+        if result:
+            self.query_one("#research_backlog", ResearchBacklog).refresh_backlog()
+            self.notify("Audit status updated")
 
     def update_stats(self, active: str, success: str, failures: str, burned: str, ip_score: str) -> None:
         """Update sidebar statistics."""
