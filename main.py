@@ -90,14 +90,31 @@ def p_dd(b, mc, u, fp, pv, ex):
     return None
 
 def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax):
-    px = pxs[wid % len(pxs)] if pxs else None
-    s = n.s(px)
+    # pxs is now ignored, we fetch live from engine
+    p_ip = n.g_nhp(c.IP_KEY)
+    if not p_ip:
+        io.err("FATAL", "ProxyEngine", "Proxy pool exhausted. Pausing system.")
+        st.p()
+        return
+
+    s = n.s(p_ip)
     tmp = f'data/tmp_{wid}.csv'
     io.ci(md.H, tmp)
 
     for url, l, pw in tks:
         if st.ist: break
         st.wfr()
+        
+        # Periodically re-check proxy health or if it was marked burned by another thread
+        # For simplicity, we stick with one proxy per worker life for now
+        # but we verify it's still active
+        res_st = d.Q("SELECT status FROM proxy_health WHERE proxy=?", (p_ip,))
+        if not res_st or res_st[0][0] != 'active':
+            p_ip = n.g_nhp(c.IP_KEY)
+            if not p_ip:
+                st.p()
+                return
+            s = n.s(p_ip)
 
         with lx['idx']:
             sts['idx'] += 1
@@ -211,6 +228,8 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax):
             if isinstance(e, requests.exceptions.HTTPError):
                 ec = e.response.status_code
                 es = f"HTTP {ec}"
+                if ec == 403:
+                    n.m_pb(p_ip)
             elif "g_md" in es or "Missing MERCHANT" in es: ec = 201
             elif "Captcha" in es or "bot" in es.lower(): ec = 202
             elif "Failed to resolve" in es or "gaierror" in es: ec = 102
@@ -343,6 +362,10 @@ if __name__ == "__main__":
     else:
         from tui import ConductorApp
         app = ConductorApp()
-        # We need to run scraper in a thread
-        threading.Thread(target=run_scraper, args=(app,), daemon=True).start()
+        # We need to run scraper in a thread, with a small delay for UI setup
+        def delayed_start():
+            time.sleep(1)
+            run_scraper(app)
+            
+        threading.Thread(target=delayed_start, daemon=True).start()
         app.run()

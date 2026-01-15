@@ -18,11 +18,11 @@
 - [x] Task: Update the proxy selection logic to trigger this check only when a proxy is "pulled" for use.
 - [x] Task: Conductor - User Manual Verification 'AbuseIPDB Integration & Caching' (Protocol in workflow.md)
 
-## Phase 4: Scraper Integration
-- [ ] Task: Refactor `main.py` and the `wrk` function to request a fresh proxy from the new engine instead of using a fixed list.
-- [ ] Task: Implement the "Immediate Rotation" loop: if a selected proxy fails the health check, automatically mark it burned and try the next one.
-- [ ] Task: Implement a "Pool Exhausted" exception that triggers a system-wide pause via `shared_state`.
-- [ ] Task: Conductor - User Manual Verification 'Scraper Integration' (Protocol in workflow.md)
+## Phase 4: Scraper Integration [checkpoint: scraper_healing_integrated]
+- [x] Task: Refactor `main.py` and the `wrk` function to request a fresh proxy from the new engine instead of using a fixed list.
+- [x] Task: Implement the "Immediate Rotation" loop: if a selected proxy fails the health check, automatically mark it burned and try the next one.
+- [x] Task: Implement a "Pool Exhausted" exception that triggers a system-wide pause via `shared_state`.
+- [x] Task: Conductor - User Manual Verification 'Scraper Integration' (Protocol in workflow.md)
 
 ## Phase 5: Verification & Polish
 - [ ] Task: Manual verification using a mock AbuseIPDB response to simulate proxy burning and rotation.
