@@ -19,12 +19,12 @@
 - [x] Task: Implement the transition to `purgatory` after 5 failures and `pruned` after 5 retests + exhaustion. 4485791
 - [x] Task: Conductor - User Manual Verification 'Lifecycle State Machine & Authentication Tracking' (Protocol in workflow.md) 4485791
 
-## Phase 4: Retest Scheduling Logic
-- [ ] Task: Write tests for the retest scheduler in `tests/test_scheduler.py` to verify execution at the 5th and 125th cycles.
-- [ ] Task: Implement a cycle counter in the main loop or `shared_state.py` to track scrape runs.
-- [ ] Task: Integrate the "Retest All Purgatory" trigger on every 5th cycle.
-- [ ] Task: Integrate the "Retest All Pruned" trigger on every 125th cycle.
-- [ ] Task: Conductor - User Manual Verification 'Retest Scheduling Logic' (Protocol in workflow.md)
+## Phase 4: Retest Scheduling Logic [checkpoint: 70f5b7f]
+- [x] Task: Write tests for the retest scheduler in `tests/test_scheduler.py` to verify execution at the 5th and 125th cycles. 70f5b7f
+- [x] Task: Implement a cycle counter in the main loop or `shared_state.py` to track scrape runs. 70f5b7f
+- [x] Task: Integrate the "Retest All Purgatory" trigger on every 5th cycle. 70f5b7f
+- [x] Task: Integrate the "Retest All Pruned" trigger on every 125th cycle. 70f5b7f
+- [x] Task: Conductor - User Manual Verification 'Retest Scheduling Logic' (Protocol in workflow.md) 70f5b7f
 
 ## Phase 5: Verification & Optimization
 - [ ] Task: Manual verification of the site lifecycle using a controlled set of failing URLs.
