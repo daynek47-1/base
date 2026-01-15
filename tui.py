@@ -32,13 +32,14 @@ class SidebarContent(Container):
         yield Label("Active Threads: 0", id="lbl_active_threads")
         
         yield Label("Success Trend (60s):")
-        yield Sparkline(data=[], summary_function=max, id="spark_success", color="green")
+        yield Sparkline(data=[], summary_function=max, id="spark_success")
         
         yield Label("Failure Trend (60s):")
-        yield Sparkline(data=[], summary_function=max, id="spark_failure", color="red")
+        yield Sparkline(data=[], summary_function=max, id="spark_failure")
         
         yield Label("Total Success: 0", id="lbl_success")
         yield Label("Total Failures: 0", id="lbl_failures")
+        yield Label("Burned Proxies: 0", id="lbl_burned")
         yield Label("IP Score: -", id="lbl_ip_score")
         
         yield Static("")
@@ -73,6 +74,14 @@ class ConductorApp(App):
         height: 3;
         margin-bottom: 1;
     }
+
+    #spark_success {
+        color: green;
+    }
+
+    #spark_failure {
+        color: red;
+    }
     """
     
     BINDINGS = [
@@ -94,13 +103,16 @@ class ConductorApp(App):
 
     def write_log(self, message: str) -> None:
         """Called by TextualLogHandler from any thread."""
-        log_view = self.query_one("#log_view", Log)
-        log_view.write(message)
+        try:
+            log_view = self.query_one("#log_view", Log)
+            log_view.write(message)
+        except Exception:
+            pass
 
     def update_worker(self, worker_id: str, status: str, target: str, metrics: str, network: str, details: str) -> None:
         """Update a worker row."""
-        matrix = self.query_one("#worker_matrix", DataTable)
         try:
+            matrix = self.query_one("#worker_matrix", DataTable)
             # We map worker IDs 0-4 to the table keys
             key = str(worker_id)
             if key in matrix.rows:
@@ -109,9 +121,6 @@ class ConductorApp(App):
                 matrix.update_cell(key, "Metrics", metrics)
                 matrix.update_cell(key, "Network", network)
                 matrix.update_cell(key, "Details", details)
-            else:
-                # Handle expansion (future)
-                pass
         except Exception:
             pass
     
@@ -123,12 +132,14 @@ class ConductorApp(App):
             else:
                 spark = self.query_one("#spark_failure", Sparkline)
             
-            data = spark.data
-            data.append(value)
+            # Ensure data is a list
+            data = list(spark.data) if spark.data else []
+            data.append(float(value))
             if len(data) > 60:
                 data.pop(0)
             spark.data = data
-        except: pass
+        except Exception:
+            pass
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "btn_pause":
@@ -136,12 +147,13 @@ class ConductorApp(App):
         elif event.button.id == "btn_stop":
             self.action_stop_system()
 
-    def update_stats(self, active: str, success: str, failures: str, ip_score: str) -> None:
+    def update_stats(self, active: str, success: str, failures: str, burned: str, ip_score: str) -> None:
         """Update sidebar statistics."""
         try:
             self.query_one("#lbl_active_threads", Label).update(f"Active Threads: {active}")
             self.query_one("#lbl_success", Label).update(f"Total Success: {success}")
             self.query_one("#lbl_failures", Label).update(f"Total Failures: {failures}")
+            self.query_one("#lbl_burned", Label).update(f"Burned/Cooling: {burned}")
             self.query_one("#lbl_ip_score", Label).update(f"IP Score: {ip_score}")
         except: pass
 

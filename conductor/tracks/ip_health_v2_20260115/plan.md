@@ -24,8 +24,8 @@
 - [x] Task: Implement a "Pool Exhausted" exception that triggers a system-wide pause via `shared_state`.
 - [x] Task: Conductor - User Manual Verification 'Scraper Integration' (Protocol in workflow.md)
 
-## Phase 5: Verification & Polish
-- [ ] Task: Manual verification using a mock AbuseIPDB response to simulate proxy burning and rotation.
-- [ ] Task: Verify that cooling periods persist after a full application restart.
-- [ ] Task: Add a "Burned Proxies" count to the TUI Sidebar.
-- [ ] Task: Conductor - User Manual Verification 'Verification & Polish' (Protocol in workflow.md)
+## Phase 5: Verification & Polish [checkpoint: ip_health_v2_complete]
+- [x] Task: Manual verification using a mock AbuseIPDB response to simulate proxy burning and rotation.
+- [x] Task: Verify that cooling periods persist after a full application restart.
+- [x] Task: Add a "Burned Proxies" count to the TUI Sidebar.
+- [x] Task: Conductor - User Manual Verification 'Verification & Polish' (Protocol in workflow.md) 27640 (tests passed)

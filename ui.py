@@ -71,13 +71,13 @@ def up(d):
                 txt, icon, sc = f"E{code}: {ei['brief']}", "⛔", "red"
             else:
                 txt, icon, sc = f"E{code}: {ei['brief']}", "⛔", "red"
-                v_msg = f"\n  [dim italic]└─ {ei['verbose']}[/im]"
+                v_msg = f"\n  [dim italic]└─ {ei['verbose']}[/]"
                 if d.get('error_details'):
-                    v_msg += f"\n  [dim]└─ Raw: {d.get('error_details')}[/im]"
+                    v_msg += f"\n  [dim]└─ Raw: {d.get('error_details')}[/]"
         else:
             txt, icon, sc = "FAIL", "⛔", "red"
             
-    etc = f"[dim]{ft}/{dur}[/im]"
+    etc = f"[dim]{ft}/{dur}[/]"
     h_s = d.get('ip_score', 0)
     h_txt, h_col = nh.g_hs(h_s)
     
@@ -95,7 +95,13 @@ def up(d):
         
         TUI_APP.call_from_thread(TUI_APP.update_worker, wid, status_str, url, metrics_str, network_str, details_str)
         TUI_APP.call_from_thread(TUI_APP.write_log, log_line)
-        TUI_APP.call_from_thread(TUI_APP.update_stats, d.get('nw', '?'), str(suc), str(d['failures']), f"[{h_col}]{h_txt} ({h_s})[/]")
+        # Get burned/cooling count
+        try:
+            burned_count = d.Q("SELECT COUNT(*) FROM proxy_health WHERE status IN ('cooling', 'blacklisted')")[0][0]
+        except:
+            burned_count = 0
+            
+        TUI_APP.call_from_thread(TUI_APP.update_stats, d.get('nw', '?'), str(suc), str(d['failures']), str(burned_count), f"[{h_col}]{h_txt} ({h_s})[/]")
         
         # Update Sparklines
         if msg.startswith("✅"):
