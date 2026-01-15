@@ -7,6 +7,8 @@ import json
 import db as d
 from datetime import datetime, timedelta
 
+import network_health as nh
+
 def s(px=None):
     sess = cloudscraper.create_scraper()
     sess.headers.update({'User-Agent': c.UA})
@@ -14,25 +16,33 @@ def s(px=None):
         sess.proxies = {'http': f"http://{px}", 'https': f"http://{px}"}
     return sess
 
-def g_nhp():
-    """Get next healthy proxy from DB."""
-    # Logic: Status 'active' OR ('cooling' AND time elapsed > burn_count * 12h)
-    # Status 'blacklisted' is never picked.
-    # Sorted by burn_count (cleanest first)
-    query = """
-        SELECT proxy, burn_count FROM proxy_health 
-        WHERE status = 'active' 
-        OR (status = 'cooling' AND datetime(last_burn_ts, '+' || (burn_count * 12) || ' hours') < CURRENT_TIMESTAMP)
-        ORDER BY burn_count ASC, last_burn_ts ASC
-        LIMIT 1
-    """
-    res = d.Q(query)
-    if res:
+def g_nhp(ak):
+    """Get next healthy proxy from DB, verifying via AbuseIPDB."""
+    while True:
+        # Logic: Status 'active' OR ('cooling' AND time elapsed > burn_count * 12h)
+        query = """
+            SELECT proxy, burn_count FROM proxy_health 
+            WHERE status = 'active' 
+            OR (status = 'cooling' AND datetime(last_burn_ts, '+' || (burn_count * 12) || ' hours') < CURRENT_TIMESTAMP)
+            ORDER BY burn_count ASC, last_burn_ts ASC
+            LIMIT 1
+        """
+        res = d.Q(query)
+        if not res:
+            return None
+        
         p_ip = res[0][0]
-        # If it was cooling, mark it back to active
+        # Verify IP Health
+        # We need just the IP part if proxy is ip:port
+        clean_ip = p_ip.split(':')[0]
+        if nh.i_pb(ak, clean_ip):
+            # Burned! Mark it and loop
+            m_pb(p_ip)
+            continue
+        
+        # Healthy! Reset status to active if it was cooling
         d.Q("UPDATE proxy_health SET status='active' WHERE proxy=?", (p_ip,))
         return p_ip
-    return None
 
 def m_pb(p_ip):
     """Mark proxy burned."""

@@ -12,11 +12,11 @@
 - [x] Task: Write unit tests in `tests/test_auto_healing.py` to verify the cooling math and state transitions (Active -> Cooling -> Blacklisted).
 - [x] Task: Conductor - User Manual Verification 'Core Auto-Healing Logic' (Protocol in workflow.md) 27057 (tests passed)
 
-## Phase 3: AbuseIPDB Integration & Caching
-- [ ] Task: Refactor the AbuseIPDB check in `network_health.py` to return a boolean "is_burned" based on the >50 threshold.
-- [ ] Task: Implement a simple file-based or DB-based cache for AbuseIPDB results (1-hour TTL) to save API credits.
-- [ ] Task: Update the proxy selection logic to trigger this check only when a proxy is "pulled" for use.
-- [ ] Task: Conductor - User Manual Verification 'AbuseIPDB Integration & Caching' (Protocol in workflow.md)
+## Phase 3: AbuseIPDB Integration & Caching [checkpoint: abuseipdb_ready]
+- [x] Task: Refactor the AbuseIPDB check in `network_health.py` to return a boolean "is_burned" based on the >50 threshold.
+- [x] Task: Implement a simple file-based or DB-based cache for AbuseIPDB results (1-hour TTL) to save API credits.
+- [x] Task: Update the proxy selection logic to trigger this check only when a proxy is "pulled" for use.
+- [x] Task: Conductor - User Manual Verification 'AbuseIPDB Integration & Caching' (Protocol in workflow.md)
 
 ## Phase 4: Scraper Integration
 - [ ] Task: Refactor `main.py` and the `wrk` function to request a fresh proxy from the new engine instead of using a fixed list.

@@ -1,43 +1,42 @@
 import requests
 import time
-import os
-import json
+import db as d
+from datetime import datetime, timedelta
 
-HEALTH_CACHE = 'data/ip_health.json'
+def c_ih(k, ip):
+    """Actual AbuseIPDB check with caching."""
+    if not k: return 100, "No Key"
+    
+    # 1. Check cache
+    res = d.Q("SELECT score, ts FROM ip_cache WHERE ip=?", (ip,))
+    if res:
+        score, ts = res[0]
+        # 1-hour TTL
+        if datetime.fromisoformat(ts) + timedelta(hours=1) > datetime.utcnow():
+            return score, "Cached"
 
-def check_ip_health(api_key):
-    # Check cache (1 hour TTL)
-    if os.path.exists(HEALTH_CACHE):
-        with open(HEALTH_CACHE, 'r') as f:
-            cache = json.load(f)
-            if time.time() - cache['ts'] < 3600:
-                return cache['score'], cache['ip']
-
-    if not api_key or api_key == 'YOUR_KEY_HERE':
-        return 0, "Unknown"
-
+    # 2. Call API
     try:
-        # Using AbuseIPDB as primary source
         url = 'https://api.abuseipdb.com/api/v2/check'
-        headers = {'Accept': 'application/json', 'Key': api_key}
-        params = {'maxAgeInDays': '90'}
+        params = {'ipAddress': ip, 'maxAgeInDays': '90'}
+        headers = {'Accept': 'application/json', 'Key': k}
         
-        r = requests.get(url, headers=headers, params=params, timeout=10)
-        data = r.json()
-        score = data['data']['abuseConfidenceScore']
-        ip = data['data']['ipAddress']
-        
-        # Save cache
-        with open(HEALTH_CACHE, 'w') as f:
-            json.dump({'ts': time.time(), 'score': score, 'ip': ip}, f)
-            
-        return score, ip
-    except Exception:
-        return -1, "Error"
+        resp = requests.get(url, headers=headers, params=params, timeout=10)
+        if resp.status_code == 200:
+            score = resp.json()['data']['abuseConfidenceScore']
+            # Update cache
+            d.Q("REPLACE INTO ip_cache (ip, score, ts) VALUES (?, ?, CURRENT_TIMESTAMP)", (ip, score))
+            return score, "Live"
+        return 100, f"HTTP {resp.status_code}"
+    except Exception as e:
+        return 100, str(e)
 
-def get_health_status(score):
-    if score == -1: return "⚪", "white"
-    if score == 0: return "🟢", "bright_green"
-    if score < 25: return "🟡", "yellow"
-    if score < 75: return "🟠", "orange3"
-    return "🔴", "bright_red"
+def i_pb(k, ip):
+    """Is proxy burned? (Score > 50)"""
+    score, _ = c_ih(k, ip)
+    return score > 50
+
+def g_hs(s):
+    if s >= 90: return "HEALTHY", "green"
+    if s >= 50: return "WARN", "yellow"
+    return "CRITICAL", "red"
