@@ -4,6 +4,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Container, Vertical, Horizontal
 from textual.widgets import Header, Footer, Static, DataTable, Log, Label, Button, Sparkline
 from textual.binding import Binding
+from shared_state import st
 
 class TextualLogHandler(logging.Handler):
     def __init__(self, app_instance):
@@ -129,11 +130,38 @@ class ConductorApp(App):
             spark.data = data
         except: pass
 
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == "btn_pause":
+            self.action_toggle_pause()
+        elif event.button.id == "btn_stop":
+            self.action_stop_system()
+
+    def update_stats(self, active: str, success: str, failures: str, ip_score: str) -> None:
+        """Update sidebar statistics."""
+        try:
+            self.query_one("#lbl_active_threads", Label).update(f"Active Threads: {active}")
+            self.query_one("#lbl_success", Label).update(f"Total Success: {success}")
+            self.query_one("#lbl_failures", Label).update(f"Total Failures: {failures}")
+            self.query_one("#lbl_ip_score", Label).update(f"IP Score: {ip_score}")
+        except: pass
+
     def action_toggle_pause(self) -> None:
-        pass
+        if st.ip:
+            st.p()
+            self.notify("System Paused")
+            self.query_one("#btn_pause", Button).label = "Resume System"
+            self.query_one("#btn_pause", Button).variant = "success"
+        else:
+            st.r()
+            self.notify("System Resumed")
+            self.query_one("#btn_pause", Button).label = "Pause System"
+            self.query_one("#btn_pause", Button).variant = "warning"
 
     def action_stop_system(self) -> None:
-        self.exit()
+        st.s()
+        self.notify("System Stopping...")
+        # We don't exit immediately, we let the threads finish
+
 
 if __name__ == "__main__":
     app = ConductorApp()

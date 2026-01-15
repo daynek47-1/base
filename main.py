@@ -187,6 +187,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax):
             u.up({
                 'index': c_idx,
                 'wid': str(wid),
+                'nw': str(len(cks)), # Number of workers
                 'successes': c_suc,
                 'failures': sts['fail'],
                 'total_bonuses': c_tot,

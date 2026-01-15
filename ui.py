@@ -95,6 +95,7 @@ def up(d):
         
         TUI_APP.call_from_thread(TUI_APP.update_worker, wid, status_str, url, metrics_str, network_str, details_str)
         TUI_APP.call_from_thread(TUI_APP.write_log, log_line)
+        TUI_APP.call_from_thread(TUI_APP.update_stats, d.get('nw', '?'), str(suc), str(d['failures']), f"[{h_col}]{h_txt} ({h_s})[/]")
         
         # Update Sparklines
         if msg.startswith("✅"):

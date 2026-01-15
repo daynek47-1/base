@@ -24,8 +24,8 @@
 - [x] Task: Wire up the Sparklines to receive real-time data updates.
 - [x] Task: Conductor - User Manual Verification 'Integration with Main Loop' (Protocol in workflow.md)
 
-## Phase 4: Polish & System Controls
-- [ ] Task: Implement "Pause/Resume/Stop" buttons or keybindings in the TUI.
-- [ ] Task: Add aggregate statistics to the Sidebar.
-- [ ] Task: Verify handling of terminal resizing.
-- [ ] Task: Conductor - User Manual Verification 'Polish & System Controls' (Protocol in workflow.md)
+## Phase 4: Polish & System Controls [checkpoint: tui_polish_complete]
+- [x] Task: Implement "Pause/Resume/Stop" buttons or keybindings in the TUI.
+- [x] Task: Add aggregate statistics to the Sidebar.
+- [x] Task: Verify handling of terminal resizing.
+- [x] Task: Conductor - User Manual Verification 'Polish & System Controls' (Protocol in workflow.md)
