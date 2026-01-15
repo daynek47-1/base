@@ -153,11 +153,22 @@ class WorkerMatrix(DataTable):
             self.add_row(f"🤖 Proxy {i}", "⚪ Idle", "-", "✅ 0 | ❌ 0", "-", "Waiting...", key=str(i))
 
 class ResearchBacklog(DataTable):
+    BINDINGS = [
+        Binding("a", "add_url", "Add URL"),
+    ]
+
     def on_mount(self) -> None:
         self.cursor_type = "row"
         self.zebra_stripes = True
         self.add_columns("URL", "Last Scraped", "Status", "Errors", "Audit Status")
         self.refresh_backlog()
+
+    def action_add_url(self) -> None:
+        self.app.push_screen(AddURLModal(), self.handle_add_url)
+
+    def handle_add_url(self, result: bool) -> None:
+        if result:
+            self.app.notify("URL staged for discovery")
 
     def refresh_backlog(self) -> None:
         self.clear()
@@ -333,7 +344,15 @@ class ConductorApp(App):
             url = event.data_table.get_row(event.row_key)[0]
             self.push_screen(AuditModal(url), self.handle_audit_result)
 
-    def handle_audit_result(self, result: bool) -> None:
+    def handle_audit_result(self, result) -> None:
+        if result == "trigger_overwrite":
+            # We need to find the URL again or pass it through. 
+            # For now, let's just use the selected row.
+            matrix = self.query_one("#research_backlog", ResearchBacklog)
+            url = matrix.get_row(matrix.cursor_row)[0]
+            self.push_screen(OverwriteModal(url), self.handle_audit_result)
+            return
+
         if result:
             self.query_one("#research_backlog", ResearchBacklog).refresh_backlog()
             self.notify("Audit status updated")

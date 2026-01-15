@@ -76,3 +76,19 @@ def export_diagnostic_report(url):
     
     shutil.copy(latest_debug, report_path)
     return report_path
+
+def overwrite_bonus_data(url, name, amount):
+    """
+    Manually inserts/updates a bonus record for a site.
+    Marks it as 'manual' to distinguish from scraper data.
+    """
+    import json
+    uid = f"{url}|manual_{datetime.now().strftime('%Y%m%d')}"
+    # Minimal record for 'b' table
+    # Schema: (uid, eid, u, v, pv, raw, exp, fp, mirrors, sl, mname, name)
+    # Note: we use current schema from db.py:I()
+    query = """
+        INSERT OR REPLACE INTO b(uid, u, v, pv, name, raw, s1, verification_status)
+        VALUES(?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, 'manual_overwrite')
+    """
+    Q(query, (uid, url, amount, amount, name, json.dumps({"manual": True, "name": name, "amount": amount})))
