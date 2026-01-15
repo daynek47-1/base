@@ -26,8 +26,8 @@
 - [x] Task: Integrate the "Retest All Pruned" trigger on every 125th cycle. 70f5b7f
 - [x] Task: Conductor - User Manual Verification 'Retest Scheduling Logic' (Protocol in workflow.md) 70f5b7f
 
-## Phase 5: Verification & Optimization
-- [ ] Task: Manual verification of the site lifecycle using a controlled set of failing URLs.
-- [ ] Task: Verify that `active` sites are indeed being prioritized by checking logs/dashboard.
-- [ ] Task: Run a performance check on the selection query with a simulated large dataset.
-- [ ] Task: Conductor - User Manual Verification 'Verification & Optimization' (Protocol in workflow.md)
+## Phase 5: Verification & Optimization [checkpoint: 36366cf]
+- [x] Task: Manual verification of the site lifecycle using a controlled set of failing URLs. 36366cf
+- [x] Task: Verify that `active` sites are indeed being prioritized by checking logs/dashboard. 36366cf
+- [x] Task: Run a performance check on the selection query with a simulated large dataset. 36366cf
+- [x] Task: Conductor - User Manual Verification 'Verification & Optimization' (Protocol in workflow.md) 36366cf
