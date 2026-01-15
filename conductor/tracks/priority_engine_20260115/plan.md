@@ -12,12 +12,12 @@
 - [x] Task: Update the worker's URL fetching logic to use the new prioritized selection instead of simple FIFO. ccbf91d
 - [x] Task: Conductor - User Manual Verification 'Priority Engine - Active Site Ranking' (Protocol in workflow.md) ccbf91d
 
-## Phase 3: Lifecycle State Machine & Authentication Tracking
-- [ ] Task: Write tests for the state transition logic (e.g., `test_state_transitions.py`) covering Active -> Purgatory and Purgatory -> Pruned (with username exhaustion).
-- [ ] Task: Update `main.py` worker loop to catch scrape failures and increment `failure_count`.
-- [ ] Task: Implement the logic to attempt all `config.ini` usernames and record failures in `alts_tried`.
-- [ ] Task: Implement the transition to `purgatory` after 5 failures and `pruned` after 5 retests + exhaustion.
-- [ ] Task: Conductor - User Manual Verification 'Lifecycle State Machine & Authentication Tracking' (Protocol in workflow.md)
+## Phase 3: Lifecycle State Machine & Authentication Tracking [checkpoint: 4485791]
+- [x] Task: Write tests for the state transition logic (e.g., `test_state_transitions.py`) covering Active -> Purgatory and Purgatory -> Pruned (with username exhaustion). 4485791
+- [x] Task: Update `main.py` worker loop to catch scrape failures and increment `failure_count`. 4485791
+- [x] Task: Implement the logic to attempt all `config.ini` usernames and record failures in `alts_tried`. 4485791
+- [x] Task: Implement the transition to `purgatory` after 5 failures and `pruned` after 5 retests + exhaustion. 4485791
+- [x] Task: Conductor - User Manual Verification 'Lifecycle State Machine & Authentication Tracking' (Protocol in workflow.md) 4485791
 
 ## Phase 4: Retest Scheduling Logic
 - [ ] Task: Write tests for the retest scheduler in `tests/test_scheduler.py` to verify execution at the 5th and 125th cycles.
