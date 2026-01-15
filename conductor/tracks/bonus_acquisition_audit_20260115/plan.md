@@ -18,8 +18,8 @@
 - [x] Task: Implement "URL Staging" shortcut to add discovered links to `data/staging_urls.txt`.
 - [x] Task: Conductor - User Manual Verification 'Phase 3: Actionable Outcomes & Workflow Integration' (Protocol in workflow.md)
 
-## Phase 4: Verification & Polishing
-- [~] Task: Perform end-to-end testing of the manual audit flow.
+## Phase 4: Verification & Polishing [checkpoint: d7db7fb]
+- [x] Task: Perform end-to-end testing of the manual audit flow.
 - [x] Task: Verify data persistence of manual overwrites across scraper cycles.
 - [x] Task: Final code cleanup and documentation update.
 - [x] Task: Conductor - User Manual Verification 'Phase 4: Verification & Polishing' (Protocol in workflow.md)
