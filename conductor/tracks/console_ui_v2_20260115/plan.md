@@ -12,14 +12,20 @@
 - [x] Task: Implement the `LogViewer` widget (Textual Log) and a custom logging handler to redirect Python logs to it.
 - [x] Task: Conductor - User Manual Verification 'Core TUI Infrastructure' (Protocol in workflow.md)
 
+## Phase 2.5: Visual Enhancements (Refinement) [checkpoint: tui_refined]
+- [x] Task: Update `tui.py` to expand Worker Matrix columns with icons and rich data.
+- [x] Task: Update `tui.py` to fix Worker Matrix to 5 rows (Local + 4 Proxies) and add pagination controls (placeholder).
+- [x] Task: Add `Sparkline` widgets to the Sidebar for Success/Fail trends.
+- [x] Task: Conductor - User Manual Verification 'Visual Enhancements' (Protocol in workflow.md)
+
 ## Phase 3: Integration with Main Loop
-- [ ] Task: Refactor `main.py` to initialize the Textual App.
-- [ ] Task: Create a bridge/adapter to pass state updates from `wrk` threads to the Textual App (using `call_from_thread` or message passing).
-- [ ] Task: Update the `wrk` function in `main.py` to emit detailed status events (Action, Proxy, Stats) to the bridge.
+- [ ] Task: Refactor `main.py` to initialize the Textual App and run the scraper in a background thread.
+- [ ] Task: Update `wrk` in `main.py` to emit detailed status events (Status, Metrics, Network) to the UI bridge.
+- [ ] Task: Wire up the Sparklines to receive real-time data updates.
 - [ ] Task: Conductor - User Manual Verification 'Integration with Main Loop' (Protocol in workflow.md)
 
 ## Phase 4: Polish & System Controls
-- [ ] Task: Implement "Pause/Resume/Stop" buttons or keybindings in the TUI that trigger the existing `shared_state` controls.
-- [ ] Task: Add aggregate statistics to the Sidebar (Total Success/Fail, Run Duration).
-- [ ] Task: Verify handling of terminal resizing and basic keyboard navigation.
+- [ ] Task: Implement "Pause/Resume/Stop" buttons or keybindings in the TUI.
+- [ ] Task: Add aggregate statistics to the Sidebar.
+- [ ] Task: Verify handling of terminal resizing.
 - [ ] Task: Conductor - User Manual Verification 'Polish & System Controls' (Protocol in workflow.md)
