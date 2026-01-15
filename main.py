@@ -89,7 +89,7 @@ def p_dd(b, mc, u, fp, pv, ex):
          (uid, b.get('id'), u, b.get('amount',0), pv, json.dumps(b), ex.isoformat() if ex else None, fp, u, mc, b.get('name')))
     return None
 
-def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax):
+def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
     # pxs is now ignored, we fetch live from engine
     p_ip = n.g_nhp(c.IP_KEY)
     if not p_ip:
@@ -204,7 +204,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax):
             u.up({
                 'index': c_idx,
                 'wid': str(wid),
-                'nw': str(len(cks)), # Number of workers
+                'nw': str(nw), # Number of workers
                 'successes': c_suc,
                 'failures': sts['fail'],
                 'total_bonuses': c_tot,
@@ -327,7 +327,7 @@ if __name__ == "__main__":
             sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
             lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
             
-            ips, _ = nh.c_ih(c.IP_KEY)
+            ips, _ = nh.c_ih(c.IP_KEY, '127.0.0.1')
             px = c.g_px()
             nw = 2 if px else 1
             nw = min(nw, N)
@@ -335,7 +335,7 @@ if __name__ == "__main__":
             cks = [tks[i::nw] for i in range(nw)]
             
             with cf.ThreadPoolExecutor(max_workers=nw) as ex:
-                fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax) for i in range(nw)]
+                fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax, nw) for i in range(nw)]
                 cf.wait(fts)
                 
             # Update run metrics

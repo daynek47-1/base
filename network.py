@@ -33,8 +33,11 @@ def g_nhp(ak):
         
         p_ip = res[0][0]
         # Verify IP Health
-        # We need just the IP part if proxy is ip:port
-        clean_ip = p_ip.split(':')[0]
+        # We need just the IP part if proxy is ip:port or a full URL
+        from urllib.parse import urlparse
+        parsed = urlparse(p_ip if '://' in p_ip else f"http://{p_ip}")
+        clean_ip = parsed.hostname or p_ip.split(':')[0]
+        
         if nh.i_pb(ak, clean_ip):
             # Burned! Mark it and loop
             m_pb(p_ip)

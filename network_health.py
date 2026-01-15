@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 def c_ih(k, ip):
     """Actual AbuseIPDB check with caching."""
-    if not k: return 100, "No Key"
+    if not k: return 0, "No Key"
     
     # 1. Check cache
     res = d.Q("SELECT score, ts FROM ip_cache WHERE ip=?", (ip,))
