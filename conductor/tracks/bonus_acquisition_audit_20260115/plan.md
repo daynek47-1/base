@@ -1,13 +1,13 @@
 # Implementation Plan: Bonus Acquisition Audit & Manual Research
 
-## Phase 1: Database Schema & Core Data Access (TDD)
+## Phase 1: Database Schema & Core Data Access (TDD) [checkpoint: 915ac26]
 - [x] Task: Create migration script to add `manual_verified_at` and `verification_status` to `bonuses` table.
 - [x] Task: Implement TDD for `get_research_backlog()` in `db.py` to fetch "Cold" and "High Error" sites.
-- [~] Task: Implement TDD for `update_verification_status()` to record audit results.
-- [ ] Task: Conductor - User Manual Verification 'Phase 1: Database Schema & Core Data Access' (Protocol in workflow.md)
+- [x] Task: Implement TDD for `update_verification_status()` to record audit results.
+- [x] Task: Conductor - User Manual Verification 'Phase 1: Database Schema & Core Data Access' (Protocol in workflow.md)
 
 ## Phase 2: Research Dashboard UI (TUI/Web)
-- [ ] Task: Scaffold the "Research" view in `app/interface/dashboard.py` (or equivalent UI file).
+- [~] Task: Scaffold the "Research" view in `app/interface/dashboard.py` (or equivalent UI file).
 - [ ] Task: Implement the "Backlog Table" with sorting by "Last Scraped" and "Error Count".
 - [ ] Task: Implement the "Audit Modal" to display URL details and verification checkboxes.
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Research Dashboard UI' (Protocol in workflow.md)
