@@ -5,16 +5,16 @@ import logging
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-def migrate_db(db_path="urls.db"):
+def migrate_db(db_path="data/base.db"):
     """
-    Migrates the discovered_urls table to include health and lifecycle columns.
+    Migrates the table 't' to include health and lifecycle columns.
     """
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
     
     try:
         # Check existing columns
-        cursor.execute("PRAGMA table_info(discovered_urls)")
+        cursor.execute("PRAGMA table_info(t)")
         existing_columns = [info[1] for info in cursor.fetchall()]
         
         # Define new columns and their definitions
@@ -28,10 +28,10 @@ def migrate_db(db_path="urls.db"):
         
         for col, definition in new_columns.items():
             if col not in existing_columns:
-                logging.info(f"Adding column '{col}' to discovered_urls...")
-                cursor.execute(f"ALTER TABLE discovered_urls ADD COLUMN {col} {definition}")
+                logging.info(f"Adding column '{col}' to table 't'...")
+                cursor.execute(f"ALTER TABLE t ADD COLUMN {col} {definition}")
             else:
-                logging.info(f"Column '{col}' already exists. Skipping.")
+                logging.info(f"Column '{col}' already exists in table 't'. Skipping.")
         
         # Backfill default values for existing rows if needed (SQLite ALTER TABLE ADD COLUMN handles defaults, 
         # but for 'active' status on existing rows, we rely on the DEFAULT clause)
