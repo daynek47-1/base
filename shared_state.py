@@ -1,36 +1,30 @@
 import threading
 
-class SystemState:
+class SS:
     def __init__(self):
-        self._pause_event = threading.Event()
-        self._stop_event = threading.Event()
-        self._pause_event.set() # Default to running (True)
+        self._pe = threading.Event()
+        self._se = threading.Event()
+        self._pe.set()
 
     @property
-    def is_paused(self):
-        return not self._pause_event.is_set()
+    def ip(self):
+        return not self._pe.is_set()
 
     @property
-    def is_stopped(self):
-        return self._stop_event.is_set()
+    def ist(self):
+        return self._se.is_set()
 
-    def pause(self):
-        """Pauses execution."""
-        self._pause_event.clear()
+    def p(self):
+        self._pe.clear()
 
-    def resume(self):
-        """Resumes execution."""
-        self._pause_event.set()
+    def r(self):
+        self._pe.set()
 
-    def stop(self):
-        """Signals all workers to stop."""
-        self._stop_event.set()
-        # Ensure we don't hang if we stop while paused
-        self._pause_event.set()
+    def s(self):
+        self._se.set()
+        self._pe.set()
 
-    def wait_for_resume(self):
-        """Blocks until the system is resumed (not paused)."""
-        self._pause_event.wait()
+    def wfr(self):
+        self._pe.wait()
 
-# Global singleton instance
-state = SystemState()
+st = SS()

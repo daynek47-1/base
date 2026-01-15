@@ -9,3 +9,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ## [x] Track: Implement Smart Deduplication v2 (Fuzzy Matching)
 *Link: [./conductor/tracks/smart_dedup_20260115/](./conductor/tracks/smart_dedup_20260115/)*
+
+---
+
+## [x] Track: Bonus Acquisition Audit & Manual Research
+*Link: [./conductor/tracks/bonus_acquisition_audit_20260115/](./conductor/tracks/bonus_acquisition_audit_20260115/)*

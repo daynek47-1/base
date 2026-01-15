@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import json
 import uvicorn
 import asyncio
-from shared_state import state
+from shared_state import st
 
 app = FastAPI()
 
@@ -16,81 +16,80 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-class ConnectionManager:
+class CM:
     def __init__(self):
-        self.active_connections: list[WebSocket] = []
+        self.ac = []
 
-    async def connect(self, websocket: WebSocket):
-        await websocket.accept()
-        self.active_connections.append(websocket)
+    async def connect(self, ws: WebSocket):
+        await ws.accept()
+        self.ac.append(ws)
 
-    def disconnect(self, websocket: WebSocket):
-        self.active_connections.remove(websocket)
+    def disconnect(self, ws: WebSocket):
+        self.ac.remove(ws)
 
-    async def broadcast(self, message: str):
-        for connection in self.active_connections:
-            await connection.send_text(message)
+    async def broadcast(self, m: str):
+        for c in self.ac:
+            await c.send_text(m)
 
-manager = ConnectionManager()
+m = CM()
 
 @app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
-    await manager.connect(websocket)
+async def ws_ep(ws: WebSocket):
+    await m.connect(ws)
     try:
         while True:
-            await websocket.receive_text()
+            await ws.receive_text()
     except WebSocketDisconnect:
-        manager.disconnect(websocket)
+        m.disconnect(ws)
 
 @app.post("/update")
-async def update_data(data: dict):
-    # Inject current state into the update payload so the UI knows
-    data['is_paused'] = state.is_paused
-    data['is_stopped'] = state.is_stopped
-    await manager.broadcast(json.dumps(data))
+async def ud(d: dict):
+    d['is_paused'] = st.ip
+    d['is_stopped'] = st.ist
+    await m.broadcast(json.dumps(d))
     return {"status": "ok"}
 
 @app.post("/api/control/pause")
-async def pause_system():
-    state.pause()
+async def p_sys():
+    st.p()
     return {"status": "paused"}
 
 @app.post("/api/control/resume")
-async def resume_system():
-    state.resume()
+async def r_sys():
+    st.r()
     return {"status": "running"}
 
 @app.post("/api/control/stop")
-async def stop_system():
-    state.stop()
+async def s_sys():
+    st.s()
     return {"status": "stopping"}
 
 @app.get("/api/control/status")
-async def get_status():
+async def g_stat():
     return {
-        "is_paused": state.is_paused,
-        "is_stopped": state.is_stopped
+        "is_paused": st.ip,
+        "is_stopped": st.ist
     }
 
 @app.get("/api/config")
-async def get_config():
+async def g_cfg():
     import configparser
-    config = configparser.ConfigParser()
-    config.read('in/config.ini')
-    return {section: dict(config.items(section)) for section in config.sections()}
+    c = configparser.ConfigParser()
+    c.read('in/config.ini')
+    return {s: dict(c.items(s)) for s in c.sections()}
 
 @app.post("/api/config")
-async def update_config(new_config: dict):
+async def u_cfg(nc: dict):
     import configparser
-    config = configparser.ConfigParser()
-    config.read('in/config.ini')
-    for section, values in new_config.items():
-        if not config.has_section(section):
-            config.add_section(section)
-        for key, value in values.items():
-            config.set(section, key, str(value))
+    c = configparser.ConfigParser()
+    c.read('in/config.ini')
+    for s, v in nc.items():
+        if not c.has_section(s):
+            c.add_section(s)
+        for k, val in v.items():
+            c.set(s, k, str(val))
     with open('in/config.ini', 'w') as f:
-        config.write(f)
+        c.write(f)
     return {"status": "updated"}
 
 @app.get("/")

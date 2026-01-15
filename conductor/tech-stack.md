@@ -20,4 +20,4 @@ This document outlines the core technologies used in the bonus scraper and analy
 
 ## User Interfaces
 - **Web Dashboard:** A real-time monitoring interface served via a lightweight web server (e.g., Flask or FastAPI) using WebSockets.
-- **Console UI:** A custom, rich console output for live progress tracking and system health reporting.
+- **Console TUI:** A full-screen Terminal User Interface built with the **Textual** framework, featuring multi-threaded worker monitoring, sparkline trend graphs, and interactive system controls.

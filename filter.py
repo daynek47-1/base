@@ -6,6 +6,17 @@ from math import pow, log2, log10
 from deduplication import i_fm
 from urllib.parse import urlparse
 
+def s_fl(v, default=0.0):
+    """Safe float conversion."""
+    if isinstance(v, (int, float)): return float(v)
+    if isinstance(v, str):
+        try: return float(v)
+        except: return default
+    if isinstance(v, dict):
+        # Try to extract a value if it's a dict like {'value': 100} or similar
+        return s_fl(v.get('value', v.get('amount', default)), default)
+    return default
+
 def i_fd(nm, ex_nms, th=0.80):
     """
     Checks if new_name is a fuzzy duplicate of any name in existing_names.
@@ -35,11 +46,11 @@ def g_up():
         domain_scores = {}
         url_scores = {}
         for url, pv in res:
-            url_scores[url] = float(pv)
+            url_scores[url] = s_fl(pv)
             try:
                 domain = urlparse(url).netloc
                 if domain:
-                    domain_scores[domain] = domain_scores.get(domain, 0.0) + float(pv)
+                    domain_scores[domain] = domain_scores.get(domain, 0.0) + s_fl(pv)
             except: pass
             
         # Final priority = individual PV + domain PV
@@ -79,14 +90,14 @@ def e_ex(txt):
     return None
 
 def c_pv(b):
-    am = float(b.get('amount', 0))
+    am = s_fl(b.get('amount', 0))
     if am <= 0: return 0
     
-    mw = float(b.get('maxwithdraw', 0))
+    mw = s_fl(b.get('maxwithdraw', 0))
     if mw <= 0: mw = 3776
     
-    mi = float(b.get('minwithdraw', 0))
-    ro = float(b.get('rollover', 0))
+    mi = s_fl(b.get('minwithdraw', 0))
+    ro = s_fl(b.get('rollover', 0))
     
     # Formula: (10 * log2(mw + 1) * (1 + 0.2 * log10(am + 1))) / (pow(max(1, max(mi, am * ro) / am), 1.25) * (1 + ro / 20))
     

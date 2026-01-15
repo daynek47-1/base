@@ -12,7 +12,7 @@ Mapping of 1-2 character abbreviations to their full meanings.
 - `md`: `models.py`
 - `n`: `network.py`
 - `p`: `parser.py`
-- `st`: `shared_state.py`
+- `st`: `shared_state.py` (global instance `st`)
 - `u`: `ui.py`
 - `w`: `web_server.py`
 - `nh`: `network_health.py`
@@ -42,7 +42,7 @@ Mapping of 1-2 character abbreviations to their full meanings.
 - `ro`: rollover
 - `s`: session (requests.Session)
 - `sl`: seen_last (timestamp)
-- `st`: stats (dictionary)
+- `st`: stats (dictionary) or state
 - `t`: text / html content
 - `ts`: timestamp
 - `u`: url
@@ -54,7 +54,33 @@ Mapping of 1-2 character abbreviations to their full meanings.
 ## Functions
 - `g()`: get / fetch
 - `q()`: query (database)
-- `p()`: parse / process
+- `p()`: parse / process / post
 - `l()`: load
-- `s()`: save
+- `s()`: save / session
 - `c()`: check / calculate
+- `ln()`: login
+- `nm()`: normalize (model)
+- `rw()`: row (model)
+- `ci()`: csv_init
+- `ca()`: csv_append
+- `err()`: log_error
+- `c_nm()`: clean_name
+- `c_sm()`: calculate_similarity
+- `i_fm()`: is_fuzzy_match
+- `i_fd()`: is_fuzzy_duplicate
+- `g_fp()`: gen_fingerprint
+- `g_up()`: get_url_priority
+- `e_ex()`: extract_expiry
+- `c_pv()`: calc_perceived_value
+- `g_px()`: get_proxies
+- `g_md()`: get_merchant_details
+- `g_au()`: get_api_url
+- `f_d()`: fetch_data
+- `c_ih()`: check_ip_health
+- `g_hs()`: get_health_status
+- `g_rs()`: get_rate_symbol
+- `g_cl()`: get_color
+- `wfr()`: wait_for_resume
+- `p_sys()`: pause_system
+- `r_sys()`: resume_system
+- `s_sys()`: stop_system

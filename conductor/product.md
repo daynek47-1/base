@@ -12,9 +12,13 @@ A comprehensive tool for identifying, extracting, and analyzing casino bonuses a
 ## Primary Goals
 1. **Bonus Ranking:** Calculate and rank bonuses using a sophisticated Perceived Value (PV) algorithm to identify the best opportunities.
 2. **Automated Discovery:** Continuously find and scrape new casino mirror URLs and their associated bonus data.
-3. **System Monitoring:** Maintain high availability and performance through real-time health and status monitoring.
+3. **Site Lifecycle Management:** Automatically track site health and manage transitions between Active, Purgatory, and Pruned states to ensure scraping efficiency.
+4. **Auto-Healing Network:** Proactively maintain high availability by automatically rotating burned proxies and managing incremental cooling periods for unstable IPs.
+5. **System Monitoring:** Maintain high availability and performance through real-time health and status monitoring.
 
 ## Key Features
-- **Real-Time Dashboards:** Web-based and console interfaces providing live status updates, success rates, and IP health.
+- **Real-Time Dashboards:** Web-based monitoring and a rich Textual-based TUI (Terminal User Interface) providing live worker matrix, success/fail trend graphs, and system controls.
 - **Advanced PV Algorithm:** A multi-factor mathematical formula to rank bonuses by amount, rollover requirements, and withdrawal limits.
 - **Resilient Scraping Engine:** Multi-threaded workers with proxy rotation, session persistence, and smart deduplication to handle large-scale data extraction.
+- **Active IP Defense:** Automated proxy rotation engine integrated with AbuseIPDB, featuring persistent health tracking and intelligent cooling cycles.
+- **Priority Engine:** Intelligent URL selection that prioritizes successful domains and manages automated retests for failed mirrors.

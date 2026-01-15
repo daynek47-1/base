@@ -12,3 +12,12 @@ test_parser.py
 bare_minimum_api.py
 export_bonuses.py
 export_full_db.py
+export_full_db.py
+data/debug/
+readable/
+golf/
+data/raw_responses/
+data/tmp_*.csv
+in/urls.txt
+in/proxies.txt
+in/config.ini

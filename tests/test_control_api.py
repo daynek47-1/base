@@ -1,42 +1,40 @@
 import unittest
 import asyncio
-from web_server import pause_system, resume_system, stop_system, get_status
-from shared_state import state
+from web_server import p_sys, r_sys, s_sys, g_stat
+from shared_state import st
 
 class TestControlAPI(unittest.IsolatedAsyncioTestCase):
     async def test_control_flow(self):
         # 1. Initially should be running (not paused, not stopped)
-        # Reset state if it was modified by other tests
-        state.resume()
-        self.assertFalse(state.is_paused)
-        self.assertFalse(state.is_stopped)
+        st.r()
+        self.assertFalse(st.ip)
+        self.assertFalse(st.ist)
 
         # 2. Test Pause
-        resp = await pause_system()
+        resp = await p_sys()
         self.assertEqual(resp["status"], "paused")
-        self.assertTrue(state.is_paused)
+        self.assertTrue(st.ip)
 
         # 3. Test Resume
-        resp = await resume_system()
+        resp = await r_sys()
         self.assertEqual(resp["status"], "running")
-        self.assertFalse(state.is_paused)
+        self.assertFalse(st.ip)
 
         # 4. Test Stop
-        resp = await stop_system()
+        resp = await s_sys()
         self.assertEqual(resp["status"], "stopping")
-        self.assertTrue(state.is_stopped)
+        self.assertTrue(st.ist)
 
     async def test_status_endpoint(self):
-        # Reset state
-        state.resume()
-        state._stop_event.clear() # Force clear for test
+        st.r()
+        st._se.clear() 
         
-        status = await get_status()
+        status = await g_stat()
         self.assertFalse(status["is_paused"])
         self.assertFalse(status["is_stopped"])
         
-        await pause_system()
-        status = await get_status()
+        await p_sys()
+        status = await g_stat()
         self.assertTrue(status["is_paused"])
 
 if __name__ == "__main__":
