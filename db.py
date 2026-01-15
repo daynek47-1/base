@@ -21,3 +21,31 @@ def I():
   END;
  """)
 Q=lambda q,a=():(x:=C(),c:=x.cursor(),c.execute(q,a),x.commit(),c.fetchall())[4]
+
+def get_research_backlog(limit=50):
+    """
+    Fetches sites for manual audit.
+    Prioritizes:
+    1. Sites never scraped (ts is NULL).
+    2. Sites with highest failure_count.
+    3. Sites with oldest ts (Cold).
+    Excludes verified sites.
+    """
+    query = """
+        SELECT u, ts, status, failure_count, verification_status
+        FROM t
+        WHERE verification_status IS NULL OR verification_status = 'pending'
+        ORDER BY 
+            (ts IS NULL) DESC,
+            failure_count DESC,
+            ts ASC
+        LIMIT ?
+    """
+    return Q(query, (limit,))
+
+def update_verification_status(url, status):
+    """
+    Updates the manual verification status and timestamp for a site.
+    """
+    query = "UPDATE t SET verification_status=?, manual_verified_at=CURRENT_TIMESTAMP WHERE u=?"
+    Q(query, (status, url))
