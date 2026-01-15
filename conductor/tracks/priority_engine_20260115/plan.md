@@ -1,0 +1,33 @@
+# Plan: Priority Engine & Site Lifecycle (Purgatory/Pruned)
+
+## Phase 1: Database Schema & Model Updates
+- [x] Task: Create a migration script `util/migrate_health_columns.py` to add `status`, `failure_count`, `retest_count`, `username`, and `alts_tried` to the `discovered_urls` table. b2dbdd8
+- [ ] Task: Update `models.py` (or the relevant DB access layer in `db.py`) to include the new fields and default values.
+- [ ] Task: Write unit tests in `tests/test_db_schema.py` to verify the new columns exist and handle JSON/text for `alts_tried` correctly.
+- [ ] Task: Conductor - User Manual Verification 'Database Schema & Model Updates' (Protocol in workflow.md)
+
+## Phase 2: Priority Engine - Active Site Ranking
+- [ ] Task: Write unit tests in `tests/test_priority_engine.py` for a new `get_next_urls` function that ranks sites by historical success.
+- [ ] Task: Implement the prioritization logic in `db.py` or `io_manager.py` using a query that favors domains with existing bonus records.
+- [ ] Task: Update the worker's URL fetching logic to use the new prioritized selection instead of simple FIFO.
+- [ ] Task: Conductor - User Manual Verification 'Priority Engine - Active Site Ranking' (Protocol in workflow.md)
+
+## Phase 3: Lifecycle State Machine & Authentication Tracking
+- [ ] Task: Write tests for the state transition logic (e.g., `test_state_transitions.py`) covering Active -> Purgatory and Purgatory -> Pruned (with username exhaustion).
+- [ ] Task: Update `main.py` worker loop to catch scrape failures and increment `failure_count`.
+- [ ] Task: Implement the logic to attempt all `config.ini` usernames and record failures in `alts_tried`.
+- [ ] Task: Implement the transition to `purgatory` after 5 failures and `pruned` after 5 retests + exhaustion.
+- [ ] Task: Conductor - User Manual Verification 'Lifecycle State Machine & Authentication Tracking' (Protocol in workflow.md)
+
+## Phase 4: Retest Scheduling Logic
+- [ ] Task: Write tests for the retest scheduler in `tests/test_scheduler.py` to verify execution at the 5th and 125th cycles.
+- [ ] Task: Implement a cycle counter in the main loop or `shared_state.py` to track scrape runs.
+- [ ] Task: Integrate the "Retest All Purgatory" trigger on every 5th cycle.
+- [ ] Task: Integrate the "Retest All Pruned" trigger on every 125th cycle.
+- [ ] Task: Conductor - User Manual Verification 'Retest Scheduling Logic' (Protocol in workflow.md)
+
+## Phase 5: Verification & Optimization
+- [ ] Task: Manual verification of the site lifecycle using a controlled set of failing URLs.
+- [ ] Task: Verify that `active` sites are indeed being prioritized by checking logs/dashboard.
+- [ ] Task: Run a performance check on the selection query with a simulated large dataset.
+- [ ] Task: Conductor - User Manual Verification 'Verification & Optimization' (Protocol in workflow.md)
