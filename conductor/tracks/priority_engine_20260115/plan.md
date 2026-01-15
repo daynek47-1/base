@@ -6,11 +6,11 @@
 - [x] Task: Write unit tests in `tests/test_db_schema.py` to verify the new columns exist and handle JSON/text for `alts_tried` correctly. 83b95f7
 - [x] Task: Conductor - User Manual Verification 'Database Schema & Model Updates' (Protocol in workflow.md) 83b95f7
 
-## Phase 2: Priority Engine - Active Site Ranking
-- [ ] Task: Write unit tests in `tests/test_priority_engine.py` for a new `get_next_urls` function that ranks sites by historical success.
-- [ ] Task: Implement the prioritization logic in `db.py` or `io_manager.py` using a query that favors domains with existing bonus records.
-- [ ] Task: Update the worker's URL fetching logic to use the new prioritized selection instead of simple FIFO.
-- [ ] Task: Conductor - User Manual Verification 'Priority Engine - Active Site Ranking' (Protocol in workflow.md)
+## Phase 2: Priority Engine - Active Site Ranking [checkpoint: ccbf91d]
+- [x] Task: Write unit tests in `tests/test_priority_engine.py` for a new `get_next_urls` function that ranks sites by historical success. ccbf91d
+- [x] Task: Implement the prioritization logic in `db.py` or `io_manager.py` using a query that favors domains with existing bonus records. ccbf91d
+- [x] Task: Update the worker's URL fetching logic to use the new prioritized selection instead of simple FIFO. ccbf91d
+- [x] Task: Conductor - User Manual Verification 'Priority Engine - Active Site Ranking' (Protocol in workflow.md) ccbf91d
 
 ## Phase 3: Lifecycle State Machine & Authentication Tracking
 - [ ] Task: Write tests for the state transition logic (e.g., `test_state_transitions.py`) covering Active -> Purgatory and Purgatory -> Pruned (with username exhaustion).
