@@ -2,6 +2,7 @@ from urllib3 import disable_warnings as dw
 import configparser as cp
 import random
 import filter as f
+import db as d
 import os
 
 dw()
@@ -26,7 +27,14 @@ def p(fs=False):
     Parses URLs and Credentials.
     fs: force_shuffle
     """
-    us = [l.strip() for l in open('in/urls.txt') if l.strip()]
+    all_us = [l.strip() for l in open('in/urls.txt') if l.strip()]
+    
+    # Filter for active URLs only
+    try:
+        non_active = [r[0] for r in d.Q("SELECT u FROM t WHERE status IN ('purgatory', 'pruned')")]
+        us = [u for u in all_us if u not in non_active]
+    except:
+        us = all_us
     
     if fs or random.random() < 0.1:
         # Shuffle Mode (Exploration)

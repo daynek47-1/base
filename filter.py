@@ -4,6 +4,7 @@ import db as d
 import hashlib
 from math import pow, log2, log10
 from deduplication import i_fm
+from urllib.parse import urlparse
 
 def i_fd(nm, ex_nms, th=0.80):
     """
@@ -21,9 +22,39 @@ def g_fp(b):
 
 def g_up():
     try:
-        res = d.Q("SELECT u, SUM(pv) FROM b GROUP BY u")
-        return {r[0]: r[1] for r in res}
-    except: return {}
+        # Join t (URLs) with b (Bonuses) to get PV per active URL
+        res = d.Q("""
+            SELECT t.u, IFNULL(SUM(b.pv), 0) 
+            FROM t 
+            LEFT JOIN b ON t.u = b.u 
+            WHERE t.status = 'active' 
+            GROUP BY t.u
+        """)
+        
+        # Calculate domain scores and individual scores
+        domain_scores = {}
+        url_scores = {}
+        for url, pv in res:
+            url_scores[url] = float(pv)
+            try:
+                domain = urlparse(url).netloc
+                if domain:
+                    domain_scores[domain] = domain_scores.get(domain, 0.0) + float(pv)
+            except: pass
+            
+        # Final priority = individual PV + domain PV
+        final_prio = {}
+        for url, pv in url_scores.items():
+            try:
+                domain = urlparse(url).netloc
+                final_prio[url] = pv + domain_scores.get(domain, 0.0)
+            except:
+                final_prio[url] = pv
+                
+        return final_prio
+    except Exception as e:
+        print(f"Priority calculation error: {e}")
+        return {}
 
 def e_ex(txt):
     if not txt: return None
