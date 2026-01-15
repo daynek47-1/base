@@ -1,0 +1,25 @@
+# Plan: Console UI v2 (Textual TUI)
+
+## Phase 1: Prototyping & Layout Selection [checkpoint: demo_ui_created]
+- [x] Task: Create `demo_ui.py` using Textual to implement Layout Option A (Sidebar + Split Main).
+- [x] Task: Update `demo_ui.py` to include Layout Option B (Tabbed Interface).
+- [x] Task: Present the demo to the user for selection and feedback.
+- [x] Task: Conductor - User Manual Verification 'Prototyping & Layout Selection' (Protocol in workflow.md)
+
+## Phase 2: Core TUI Infrastructure
+- [ ] Task: Create the main Textual App class `tui.py` based on the selected layout.
+- [ ] Task: Implement the `WorkerMatrix` widget (DataTable) with the required columns.
+- [ ] Task: Implement the `LogViewer` widget (Textual Log) and a custom logging handler to redirect Python logs to it.
+- [ ] Task: Conductor - User Manual Verification 'Core TUI Infrastructure' (Protocol in workflow.md)
+
+## Phase 3: Integration with Main Loop
+- [ ] Task: Refactor `main.py` to initialize the Textual App.
+- [ ] Task: Create a bridge/adapter to pass state updates from `wrk` threads to the Textual App (using `call_from_thread` or message passing).
+- [ ] Task: Update the `wrk` function in `main.py` to emit detailed status events (Action, Proxy, Stats) to the bridge.
+- [ ] Task: Conductor - User Manual Verification 'Integration with Main Loop' (Protocol in workflow.md)
+
+## Phase 4: Polish & System Controls
+- [ ] Task: Implement "Pause/Resume/Stop" buttons or keybindings in the TUI that trigger the existing `shared_state` controls.
+- [ ] Task: Add aggregate statistics to the Sidebar (Total Success/Fail, Run Duration).
+- [ ] Task: Verify handling of terminal resizing and basic keyboard navigation.
+- [ ] Task: Conductor - User Manual Verification 'Polish & System Controls' (Protocol in workflow.md)
