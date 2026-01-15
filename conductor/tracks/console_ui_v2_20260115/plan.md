@@ -6,11 +6,11 @@
 - [x] Task: Present the demo to the user for selection and feedback.
 - [x] Task: Conductor - User Manual Verification 'Prototyping & Layout Selection' (Protocol in workflow.md)
 
-## Phase 2: Core TUI Infrastructure
-- [ ] Task: Create the main Textual App class `tui.py` based on the selected layout.
-- [ ] Task: Implement the `WorkerMatrix` widget (DataTable) with the required columns.
-- [ ] Task: Implement the `LogViewer` widget (Textual Log) and a custom logging handler to redirect Python logs to it.
-- [ ] Task: Conductor - User Manual Verification 'Core TUI Infrastructure' (Protocol in workflow.md)
+## Phase 2: Core TUI Infrastructure [checkpoint: tui_core_impl]
+- [x] Task: Create the main Textual App class `tui.py` based on the selected layout.
+- [x] Task: Implement the `WorkerMatrix` widget (DataTable) with the required columns.
+- [x] Task: Implement the `LogViewer` widget (Textual Log) and a custom logging handler to redirect Python logs to it.
+- [x] Task: Conductor - User Manual Verification 'Core TUI Infrastructure' (Protocol in workflow.md)
 
 ## Phase 3: Integration with Main Loop
 - [ ] Task: Refactor `main.py` to initialize the Textual App.
