@@ -4,11 +4,49 @@ import cloudscraper
 import re
 import base64
 import json
+import db as d
+from datetime import datetime, timedelta
 
-def s():
+def s(px=None):
     sess = cloudscraper.create_scraper()
     sess.headers.update({'User-Agent': c.UA})
+    if px:
+        sess.proxies = {'http': f"http://{px}", 'https': f"http://{px}"}
     return sess
+
+def g_nhp():
+    """Get next healthy proxy from DB."""
+    # Logic: Status 'active' OR ('cooling' AND time elapsed > burn_count * 12h)
+    # Status 'blacklisted' is never picked.
+    # Sorted by burn_count (cleanest first)
+    query = """
+        SELECT proxy, burn_count FROM proxy_health 
+        WHERE status = 'active' 
+        OR (status = 'cooling' AND datetime(last_burn_ts, '+' || (burn_count * 12) || ' hours') < CURRENT_TIMESTAMP)
+        ORDER BY burn_count ASC, last_burn_ts ASC
+        LIMIT 1
+    """
+    res = d.Q(query)
+    if res:
+        p_ip = res[0][0]
+        # If it was cooling, mark it back to active
+        d.Q("UPDATE proxy_health SET status='active' WHERE proxy=?", (p_ip,))
+        return p_ip
+    return None
+
+def m_pb(p_ip):
+    """Mark proxy burned."""
+    res = d.Q("SELECT burn_count FROM proxy_health WHERE proxy=?", (p_ip,))
+    if not res:
+        # Not in DB, insert first
+        d.Q("INSERT INTO proxy_health (proxy, burn_count, last_burn_ts, status) VALUES (?, 1, CURRENT_TIMESTAMP, 'cooling')", (p_ip,))
+        return
+    
+    bc = res[0][0] + 1
+    st = 'cooling'
+    if bc >= 10: st = 'blacklisted'
+    
+    d.Q("UPDATE proxy_health SET burn_count=?, last_burn_ts=CURRENT_TIMESTAMP, status=? WHERE proxy=?", (bc, st, p_ip))
 
 def _r_pl(sess, html):
     """Handle parklogic.com JS redirect pages"""

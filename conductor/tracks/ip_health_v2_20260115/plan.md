@@ -6,11 +6,11 @@
 - [x] Task: Write unit tests in `tests/test_proxy_db.py` to verify CRUD operations for proxy health and status.
 - [x] Task: Conductor - User Manual Verification 'Database & Model Setup' (Protocol in workflow.md) 26953 (tests passed)
 
-## Phase 2: Core Auto-Healing Logic
-- [ ] Task: Implement `get_next_healthy_proxy()` in a new or existing module (e.g., `network.py`) that queries the DB for available proxies, respecting cooling periods.
-- [ ] Task: Implement `mark_proxy_burned(proxy)` which calculates the incremental 12h cooling period and updates the DB.
-- [ ] Task: Write unit tests in `tests/test_auto_healing.py` to verify the cooling math and state transitions (Active -> Cooling -> Blacklisted).
-- [ ] Task: Conductor - User Manual Verification 'Core Auto-Healing Logic' (Protocol in workflow.md)
+## Phase 2: Core Auto-Healing Logic [checkpoint: auto_healing_core_ready]
+- [x] Task: Implement `get_next_healthy_proxy()` in a new or existing module (e.g., `network.py`) that queries the DB for available proxies, respecting cooling periods.
+- [x] Task: Implement `mark_proxy_burned(proxy)` which calculates the incremental 12h cooling period and updates the DB.
+- [x] Task: Write unit tests in `tests/test_auto_healing.py` to verify the cooling math and state transitions (Active -> Cooling -> Blacklisted).
+- [x] Task: Conductor - User Manual Verification 'Core Auto-Healing Logic' (Protocol in workflow.md) 27057 (tests passed)
 
 ## Phase 3: AbuseIPDB Integration & Caching
 - [ ] Task: Refactor the AbuseIPDB check in `network_health.py` to return a boolean "is_burned" based on the >50 threshold.
