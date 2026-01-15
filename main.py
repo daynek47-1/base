@@ -275,8 +275,29 @@ if __name__ == "__main__":
     try:
         us, ax = c.p(fs=sm)
         tks = [(url, l, pw) for l, pw in ax for url in us]
-        N = len(tks)
         
+        # Retest Scheduler Logic
+        try:
+            r_cnt = d.Q("SELECT COUNT(*) FROM m")[0][0] + 1
+            if r_cnt % 5 == 0:
+                p_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='purgatory'")]
+                if p_us:
+                    print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
+                    tks += [(url, l, pw) for l, pw in ax for url in p_us]
+            
+            if r_cnt % 125 == 0:
+                pr_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='pruned'")]
+                if pr_us:
+                    print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
+                    tks += [(url, l, pw) for l, pw in ax for url in pr_us]
+        except Exception as e:
+            print(f"Scheduler error: {e}")
+
+        N = len(tks)
+        if N == 0:
+            print("No tasks to perform.")
+            return
+
         sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
         lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
         
@@ -290,6 +311,10 @@ if __name__ == "__main__":
         with cf.ThreadPoolExecutor(max_workers=nw) as ex:
             fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax) for i in range(nw)]
             cf.wait(fts)
+            
+        # Update run metrics
+        d.Q("INSERT INTO m(ts, cnt, new, err) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
+             (sts['tot'], sts['suc'], sts['fail']))
             
         for i in range(nw):
             tmp = f'data/tmp_{i}.csv'
