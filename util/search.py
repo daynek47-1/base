@@ -8,13 +8,13 @@ from rich.table import Table
 
 def s(q, mpv=0):
     sql = """
-    SELECT b.u, b.eid, b.v, b.pv, b.raw 
+    SELECT b.url, b.external_id, b.amount, b.perceived_value, r.json_data 
     FROM b 
-    JOIN b_fts ON b.rowid = b_fts.rowid 
-    WHERE b_fts MATCH ? AND b.pv >= ?
-    ORDER BY b.pv DESC
+    JOIN raw_data r ON b.raw_json_hash = r.hash 
+    WHERE (b.merchant_name LIKE ? OR b.bonus_name LIKE ?) AND b.perceived_value >= ?
+    ORDER BY b.perceived_value DESC
     """
-    return d.Q(sql, (q, mpv))
+    return d.Q(sql, (f"%{q}%", f"%{q}%", mpv))
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Global Bonus Search")

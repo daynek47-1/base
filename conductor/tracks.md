@@ -12,5 +12,10 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-## [x] Track: Bonus Acquisition Audit & Manual Research
-*Link: [./conductor/tracks/bonus_acquisition_audit_20260115/](./conductor/tracks/bonus_acquisition_audit_20260115/)*
+## [~] Track: Discovery v2 (Recursive Crawling)
+*Link: [./conductor/tracks/discovery_v2_20260115/](./conductor/tracks/discovery_v2_20260115/)*
+
+---
+
+## [x] Track: IP Health v2 (Auto-Healing Proxies)
+*Link: [./conductor/tracks/ip_health_v2_20260115/](./conductor/tracks/ip_health_v2_20260115/)*

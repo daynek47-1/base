@@ -35,11 +35,11 @@ def g_up():
     try:
         # Join t (URLs) with b (Bonuses) to get PV per active URL
         res = d.Q("""
-            SELECT t.u, IFNULL(SUM(b.pv), 0) 
+            SELECT t.url, IFNULL(SUM(b.perceived_value), 0) 
             FROM t 
-            LEFT JOIN b ON t.u = b.u 
+            LEFT JOIN b ON t.url = b.url 
             WHERE t.status = 'active' 
-            GROUP BY t.u
+            GROUP BY t.url
         """)
         
         # Calculate domain scores and individual scores

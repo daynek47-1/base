@@ -3,6 +3,27 @@ from bs4 import BeautifulSoup
 import os
 import sys
 
+import re
+
+def e_ou(text):
+    """Extract and normalize obfuscated URLs."""
+    found = set()
+    # 1. Standard URLs
+    std = re.findall(r'https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/[^\s<>"\']*)?', text)
+    found.update(std)
+    
+    # 2. Bracketed obfuscation: site[.]com
+    brk = re.findall(r'([a-zA-Z0-9.-]+)\[\.\]([a-zA-Z]{2,}(?:/[^\s<>"\']*)?)', text)
+    for part1, part2 in brk:
+        found.add(f"{part1}.{part2}")
+        
+    # 3. Space obfuscation: site . com
+    spc = re.findall(r'([a-zA-Z0-9.-]+)\s+\.\s+([a-zA-Z]{2,}(?:/[^\s<>"\']*)?)', text)
+    for part1, part2 in spc:
+        found.add(f"{part1}.{part2}")
+        
+    return list(found)
+
 def f_nu(s_u):
     print(f"Crawling {s_u}...")
     try:

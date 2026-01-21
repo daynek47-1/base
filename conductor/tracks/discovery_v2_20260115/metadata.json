@@ -1,0 +1,8 @@
+{
+  "track_id": "discovery_v2_20260115",
+  "type": "feature",
+  "status": "new",
+  "created_at": "2026-01-15T15:00:00Z",
+  "updated_at": "2026-01-15T15:00:00Z",
+  "description": "Two-tier recursive crawler to identify mirror lists based on high-value Australian PayID keywords and extract mirrors using standard and obfuscation-aware scanning."
+}

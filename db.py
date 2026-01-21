@@ -2,19 +2,15 @@ import sqlite3 as s;C=lambda:s.connect('data/base.db')
 def I():
  with C()as c:
   c.executescript("""
-  CREATE TABLE IF NOT EXISTS t(u TEXT PRIMARY KEY,m,p,g,a INT DEFAULT 1,ts DATETIME,status TEXT DEFAULT 'active',failure_count INTEGER DEFAULT 0,retest_count INTEGER DEFAULT 0,username TEXT,alts_tried TEXT DEFAULT '[]');
+  CREATE TABLE IF NOT EXISTS t(url TEXT PRIMARY KEY,merchant_name,p,g,a INT DEFAULT 1,last_scraped_at DATETIME,status TEXT DEFAULT 'active',failure_count INTEGER DEFAULT 0,retest_count INTEGER DEFAULT 0,username TEXT,alts_tried TEXT DEFAULT '[]', manual_verified_at DATETIME, verification_status TEXT DEFAULT 'pending');
   CREATE TABLE IF NOT EXISTS proxy_health (proxy TEXT PRIMARY KEY, burn_count INTEGER DEFAULT 0, last_burn_ts DATETIME, status TEXT DEFAULT 'active');
   CREATE TABLE IF NOT EXISTS ip_cache (ip TEXT PRIMARY KEY, score INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP);
-  CREATE TABLE IF NOT EXISTS raw_data (h TEXT PRIMARY KEY, j TEXT);
-  CREATE TABLE IF NOT EXISTS b(uid TEXT PRIMARY KEY,eid,u,v REAL,pv REAL,raw_hash TEXT,exp DATETIME,fp TEXT,mirrors TEXT,s1 DATETIME DEFAULT CURRENT_TIMESTAMP,sl DATETIME,verified BOOLEAN DEFAULT 0,manual_note TEXT, mname TEXT, name TEXT, conf_startDate TEXT, conf_max_round TEXT, conf_claimTime TEXT, conf_mobileAppOnly TEXT, conf_registerBeforeDate TEXT, conf_mustJoinTelegramChannel TEXT, conf_maxCount TEXT, conf_registerDate TEXT, conf_withdrawLessThan TEXT, conf_ignoreTrxAmount TEXT, conf_walletId TEXT, conf_reset TEXT, conf_initialFreeTurnover TEXT, conf_changeGameld TEXT, conf_changeGameId TEXT, conf_onlyCheckIsDeposited TEXT, conf_maxWithdrawTimeDeposit TEXT, conf_minCount TEXT, conf_fixRT TEXT, conf_showIfAmount TEXT, conf_maxWithdrawTimeAmount TEXT, conf_claimGroup TEXT, conf_rollover TEXT, conf_displayDescriptionOnly TEXT, conf_customBonus TEXT, conf_hidewhenNA TEXT, conf_offUsernames TEXT, conf_initialFreeAmount TEXT, conf_initial_free_limit TEXT, conf_lastWeekTotalDepositPercent TEXT, conf_max_withdraw TEXT, conf_creditLessThan TEXT, conf_resetHour TEXT, conf_displayAngpaoText TEXT, conf_deposit_free_limit TEXT, conf_min_withdraw TEXT);
-  CREATE TABLE IF NOT EXISTS s(uid,u,ck BLOB,data BLOB,ua,ip,ok INT DEFAULT 1,ts DATETIME DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(uid,u));
-  CREATE TABLE IF NOT EXISTS m(rid INTEGER PRIMARY KEY AUTOINCREMENT,ts DATETIME DEFAULT CURRENT_TIMESTAMP,dur REAL,cnt INT,new INT,spv REAL,err INT);
-  CREATE TABLE IF NOT EXISTS l(id INTEGER PRIMARY KEY,ts DATETIME DEFAULT CURRENT_TIMESTAMP,lvl,src,msg);
+  CREATE TABLE IF NOT EXISTS raw_data (hash TEXT PRIMARY KEY, json_data TEXT);
+  CREATE TABLE IF NOT EXISTS b(unique_id TEXT PRIMARY KEY,external_id,url,amount REAL,perceived_value REAL,raw_json_hash TEXT,expiration_date DATETIME,fingerprint TEXT,mirrors TEXT,first_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,last_seen_at DATETIME,verified BOOLEAN DEFAULT 0,manual_note TEXT, merchant_name TEXT, bonus_name TEXT, conf_startDate TEXT, conf_max_round TEXT, conf_claimTime TEXT, conf_mobileAppOnly TEXT, conf_registerBeforeDate TEXT, conf_mustJoinTelegramChannel TEXT, conf_maxCount TEXT, conf_registerDate TEXT, conf_withdrawLessThan TEXT, conf_ignoreTrxAmount TEXT, conf_walletId TEXT, conf_reset TEXT, conf_initialFreeTurnover TEXT, conf_changeGameld TEXT, conf_changeGameId TEXT, conf_onlyCheckIsDeposited TEXT, conf_maxWithdrawTimeDeposit TEXT, conf_minCount TEXT, conf_fixRT TEXT, conf_showIfAmount TEXT, conf_maxWithdrawTimeAmount TEXT, conf_claimGroup TEXT, conf_rollover TEXT, conf_displayDescriptionOnly TEXT, conf_customBonus TEXT, conf_hidewhenNA TEXT, conf_offUsernames TEXT, conf_initialFreeAmount TEXT, conf_initial_free_limit TEXT, conf_lastWeekTotalDepositPercent TEXT, conf_max_withdraw TEXT, conf_creditLessThan TEXT, conf_resetHour TEXT, conf_displayAngpaoText TEXT, conf_deposit_free_limit TEXT, conf_min_withdraw TEXT);
+  CREATE TABLE IF NOT EXISTS s(username,url,cookies BLOB,session_data BLOB,ua,ip,ok INT DEFAULT 1,last_used_at DATETIME DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(username,url));
+  CREATE TABLE IF NOT EXISTS m(rid INTEGER PRIMARY KEY AUTOINCREMENT,timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,duration_seconds REAL,total_scraped INT,new_bonuses INT,spv REAL,errors INT);
+  CREATE TABLE IF NOT EXISTS l(id INTEGER PRIMARY KEY,timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,level,source,message);
   """)
-  try: c.execute("ALTER TABLE t ADD COLUMN manual_verified_at DATETIME")
-  except: pass
-  try: c.execute("ALTER TABLE t ADD COLUMN verification_status TEXT DEFAULT 'pending'")
-  except: pass
 Q=lambda q,a=():(x:=C(),c:=x.cursor(),c.execute(q,a),x.commit(),c.fetchall())[4]
 
 def get_research_backlog(limit=50):

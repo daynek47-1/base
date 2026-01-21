@@ -31,7 +31,7 @@ def p(fs=False):
     
     # Filter for active URLs only
     try:
-        non_active = [r[0] for r in d.Q("SELECT u FROM t WHERE status IN ('purgatory', 'pruned')")]
+        non_active = [r[0] for r in d.Q("SELECT url FROM t WHERE status IN ('purgatory', 'pruned')")]
         us = [u for u in all_us if u not in non_active]
     except:
         us = all_us

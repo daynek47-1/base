@@ -1,6 +1,6 @@
 import json
 
-H="url,mname,id,name,transactiontype,bonusfixed,amount,minwithdraw,maxwithdraw,rollover,balance,claimconfig,claimcondition,bonus,bonusrandom,reset,mintopup,maxtopup,referlink,perceived_value,is_new".split(',')
+H="url,merchant_name,external_id,bonus_name,transactiontype,bonusfixed,amount,minwithdraw,maxwithdraw,rollover,balance,claimconfig,claimcondition,bonus,bonusrandom,reset,mintopup,maxtopup,referlink,perceived_value,is_new".split(',')
 
 CONF_KEYS = [
     'startDate', 'max_round', 'claimTime', 'mobileAppOnly', 'registerBeforeDate', 
@@ -38,4 +38,19 @@ def extract_config(b):
         res[f"conf_{k}"] = str(val) if val is not None else None
     return res
 
-rw=lambda b,u,m,p,n:{**{k:b.get(k,b.get(k.upper(),''))for k in H[:-2]},'url':u,'mname':m,'perceived_value':p,'is_new':n}
+# Updated rw to map internal scraper keys to verbose CSV headers
+def rw(b, u, m, p, n):
+    # Base dict from scraped data (b)
+    base = {k: b.get(k, b.get(k.upper(), '')) for k in H}
+    
+    # Overwrites
+    base['url'] = u
+    base['merchant_name'] = m
+    base['perceived_value'] = p
+    base['is_new'] = n
+    
+    # Map old keys if missing
+    if not base.get('external_id'): base['external_id'] = b.get('id', '')
+    if not base.get('bonus_name'): base['bonus_name'] = b.get('name', '')
+    
+    return base

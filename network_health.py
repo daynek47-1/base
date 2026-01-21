@@ -33,6 +33,7 @@ def c_ih(k, ip):
 
 def i_pb(k, ip):
     """Is proxy burned? (Score > 50)"""
+    if not k: return False
     score, _ = c_ih(k, ip)
     return score > 50
 

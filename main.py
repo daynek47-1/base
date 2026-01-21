@@ -25,11 +25,11 @@ from shared_state import st
 
 def h_ss(u, un):
     """Handle scrape success."""
-    d.Q("UPDATE t SET status='active', failure_count=0, retest_count=0, username=? WHERE u=?", (un, u))
+    d.Q("UPDATE t SET status='active', failure_count=0, retest_count=0, username=? WHERE url=?", (un, u))
 
 def h_sf(u, ac=None):
     """Handle scrape failure."""
-    r = d.Q("SELECT status, failure_count, retest_count, alts_tried FROM t WHERE u=?", (u,))
+    r = d.Q("SELECT status, failure_count, retest_count, alts_tried FROM t WHERE url=?", (u,))
     if not r: return
     st, fc, rc, at = r[0]
     at = json.loads(at) if at else []
@@ -43,9 +43,9 @@ def h_sf(u, ac=None):
         
         nfc = fc + 1
         if nfc >= 5:
-            d.Q("UPDATE t SET status='purgatory', failure_count=5, alts_tried=? WHERE u=?", (json.dumps(at), u))
+            d.Q("UPDATE t SET status='purgatory', failure_count=5, alts_tried=? WHERE url=?", (json.dumps(at), u))
         else:
-            d.Q("UPDATE t SET failure_count=?, alts_tried=? WHERE u=?", (nfc, json.dumps(at), u))
+            d.Q("UPDATE t SET failure_count=?, alts_tried=? WHERE url=?", (nfc, json.dumps(at), u))
     elif st == 'purgatory':
         nrc = rc + 1
         # If ac (all_creds) is provided, we check if all are in at (alts_tried)
@@ -58,27 +58,27 @@ def h_sf(u, ac=None):
             exhausted = True # Since we tried ALL in one session as per spec 3b
         
         if nrc >= 5 and exhausted:
-            d.Q("UPDATE t SET status='pruned', retest_count=?, alts_tried=? WHERE u=?", (nrc, json.dumps(at), u))
+            d.Q("UPDATE t SET status='pruned', retest_count=?, alts_tried=? WHERE url=?", (nrc, json.dumps(at), u))
         else:
-            d.Q("UPDATE t SET retest_count=?, alts_tried=? WHERE u=?", (nrc, json.dumps(at), u))
+            d.Q("UPDATE t SET retest_count=?, alts_tried=? WHERE url=?", (nrc, json.dumps(at), u))
 
 def p_dd(b, mc, u, fp, pv, ex):
     """
     Handles deduplication logic.
     """
     # 1. Exact Fingerprint Match
-    ex_rec = d.Q("SELECT uid, mirrors, verified FROM b WHERE fp=?", (fp,))
+    ex_rec = d.Q("SELECT unique_id, mirrors, verified FROM b WHERE fingerprint=?", (fp,))
     if ex_rec:
         uid, mr, ver = ex_rec[0]
         if ver: return uid # Don't touch verified records
         
         if u not in str(mr):
             nmr = f"{mr},{u}"
-            d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))
+            d.Q("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (nmr, uid))
         return uid
 
     # 2. Fuzzy Name Match
-    ex_b = d.Q("SELECT name, uid, mirrors, verified FROM b WHERE mname=?", (mc,))
+    ex_b = d.Q("SELECT bonus_name, unique_id, mirrors, verified FROM b WHERE merchant_name=?", (mc,))
     ex_ns = [row[0] for row in ex_b if row[0]]
     
     fz_nm = f.i_fd(b.get('name'), ex_ns)
@@ -91,7 +91,7 @@ def p_dd(b, mc, u, fp, pv, ex):
             
             if u not in str(mr):
                 nmr = f"{mr},{u}"
-                d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))
+                d.Q("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (nmr, uid))
             return uid
 
     # 3. Raw JSON Normalization & Check
@@ -99,15 +99,15 @@ def p_dd(b, mc, u, fp, pv, ex):
     raw_hash = hashlib.md5(raw_json.encode('utf-8')).hexdigest()
     
     # Store raw data separately
-    d.Q("INSERT OR IGNORE INTO raw_data(h, j) VALUES(?,?)", (raw_hash, raw_json))
+    d.Q("INSERT OR IGNORE INTO raw_data(hash, json_data) VALUES(?,?)", (raw_hash, raw_json))
     
     # Check if this hash exists in b
-    dup_raw = d.Q("SELECT uid, mirrors, verified FROM b WHERE raw_hash=?", (raw_hash,))
+    dup_raw = d.Q("SELECT unique_id, mirrors, verified FROM b WHERE raw_json_hash=?", (raw_hash,))
     if dup_raw:
         uid, mr, ver = dup_raw[0]
         if u not in str(mr):
             nmr = f"{mr},{u}"
-            d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))
+            d.Q("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (nmr, uid))
         return uid
 
     # 4. No Match - Insert New
@@ -118,14 +118,16 @@ def p_dd(b, mc, u, fp, pv, ex):
     conf_vals = [conf.get(f"conf_{k}") for k in md.CONF_KEYS]
     
     # Dynamic Column Construction
-    cols = "uid,eid,u,v,pv,raw_hash,exp,fp,mirrors,sl,mname,name," + ",".join([f"conf_{k}" for k in md.CONF_KEYS])
+    # Core: unique_id, external_id, url, amount, perceived_value, raw_json_hash, expiration_date, fingerprint, mirrors, last_seen_at, merchant_name, bonus_name
+    core_cols = "unique_id,external_id,url,amount,perceived_value,raw_json_hash,expiration_date,fingerprint,mirrors,last_seen_at,merchant_name,bonus_name"
+    all_cols = core_cols + "," + ",".join([f"conf_{k}" for k in md.CONF_KEYS])
+    
     placeholders = ",".join(["?"] * (12 + len(conf_vals)))
     
     # Values: Core + Conf
-    # Core: uid, eid, u, v, pv, raw_hash, exp, fp, mirrors, sl, mname, name
     vals = (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, raw_hash, ex.isoformat() if ex else None, fp, u, mc, b.get('name')) + tuple(conf_vals)
     
-    d.Q(f"REPLACE INTO b({cols}) VALUES({placeholders})", vals)
+    d.Q(f"REPLACE INTO b({all_cols}) VALUES({placeholders})", vals)
     return None
 
 def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
@@ -181,13 +183,13 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
             
             try:
                 # Check current status
-                r_st = d.Q("SELECT status FROM t WHERE u=?", (url,))
+                r_st = d.Q("SELECT status FROM t WHERE url=?", (url,))
                 curr_st = r_st[0][0] if r_st else 'active'
 
                 t = n.g(s, url)
                 mid, mn = p.g_md(t)
                 ep = ap.g_au(url)
-                d.Q("INSERT OR IGNORE INTO t(u,m)VALUES(?,?)", (url, mn))
+                d.Q("INSERT OR IGNORE INTO t(url,merchant_name)VALUES(?,?)", (url, mn))
                 
                 cached = io.L(l, url)
                 ud = None
@@ -375,7 +377,7 @@ def run_scraper():
         # Helper to select best credential for a URL
         def get_task_for_url(u, creds):
             # Check DB for preferred username
-            row = d.Q("SELECT username FROM t WHERE u=?", (u,))
+            row = d.Q("SELECT username FROM t WHERE url=?", (u,))
             saved_user = row[0][0] if row else None
             
             # Match with config credentials
@@ -395,13 +397,13 @@ def run_scraper():
             r_res = d.Q("SELECT COUNT(*) FROM m")
             r_cnt = r_res[0][0] + 1 if r_res else 1
             if r_cnt % 5 == 0:
-                p_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='purgatory'")]
+                p_us = [r[0] for r in d.Q("SELECT url FROM t WHERE status='purgatory'")]
                 if p_us:
                     print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
                     tks += [get_task_for_url(url, ax) for url in p_us]
             
             if r_cnt % 125 == 0:
-                pr_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='pruned'")]
+                pr_us = [r[0] for r in d.Q("SELECT url FROM t WHERE status='pruned'")]
                 if pr_us:
                     print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
                     tks += [get_task_for_url(url, ax) for url in pr_us]
@@ -445,7 +447,7 @@ def run_scraper():
             
         print("All workers finished. Updating run metrics...")
         # Update run metrics
-        d.Q("INSERT INTO m(ts, cnt, new, err) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
+        d.Q("INSERT INTO m(timestamp, total_scraped, new_bonuses, errors) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
              (sts['tot'], sts['suc'], sts['fail']))
             
     except Exception as e:

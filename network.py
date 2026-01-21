@@ -13,7 +13,8 @@ def s(px=None):
     sess = cloudscraper.create_scraper()
     sess.headers.update({'User-Agent': c.UA})
     if px:
-        sess.proxies = {'http': f"http://{px}", 'https': f"http://{px}"}
+        p_str = px if '://' in px else f"http://{px}"
+        sess.proxies = {'http': p_str, 'https': p_str}
     return sess
 
 def g_nhp(ak):
