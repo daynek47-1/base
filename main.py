@@ -93,10 +93,20 @@ def p_dd(b, mc, u, fp, pv, ex):
                 d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))
             return uid
 
-    # 3. No Match - Insert New
+    # 3. Raw JSON Duplication Check (New)
+    raw_json = json.dumps(b)
+    dup_raw = d.Q("SELECT uid, mirrors, verified FROM b WHERE raw=?", (raw_json,))
+    if dup_raw:
+        uid, mr, ver = dup_raw[0]
+        if u not in str(mr):
+            nmr = f"{mr},{u}"
+            d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))
+        return uid
+
+    # 4. No Match - Insert New
     uid = f"{u}|{b.get('id')}"
     d.Q("REPLACE INTO b(uid,eid,u,v,pv,raw,exp,fp,mirrors,sl,mname,name)VALUES(?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?,?)",
-         (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, json.dumps(b), ex.isoformat() if ex else None, fp, u, mc, b.get('name')))
+         (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, raw_json, ex.isoformat() if ex else None, fp, u, mc, b.get('name')))
     return None
 
 def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
@@ -222,7 +232,12 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
                 B_filtered = []
                 for b in B:
                     k = md.nm(b)
-                    if f.s_fl(k.get('amount')) > 0:
+                    # Check multiple potential value keys
+                    val = f.s_fl(k.get('amount', 0))
+                    if val <= 0:
+                        val = f.s_fl(k.get('bonusfixed', 0))
+                    
+                    if val > 0:
                         B_filtered.append(b)
                 B = B_filtered
                 
