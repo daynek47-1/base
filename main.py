@@ -20,6 +20,7 @@ import network_health as nh
 import web_server as w
 import requests
 import sys
+import hashlib
 from shared_state import st
 
 def h_ss(u, un):
@@ -93,9 +94,15 @@ def p_dd(b, mc, u, fp, pv, ex):
                 d.Q("UPDATE b SET mirrors=?, sl=CURRENT_TIMESTAMP WHERE uid=?", (nmr, uid))
             return uid
 
-    # 3. Raw JSON Duplication Check (New)
+    # 3. Raw JSON Normalization & Check
     raw_json = json.dumps(b)
-    dup_raw = d.Q("SELECT uid, mirrors, verified FROM b WHERE raw=?", (raw_json,))
+    raw_hash = hashlib.md5(raw_json.encode('utf-8')).hexdigest()
+    
+    # Store raw data separately
+    d.Q("INSERT OR IGNORE INTO raw_data(h, j) VALUES(?,?)", (raw_hash, raw_json))
+    
+    # Check if this hash exists in b
+    dup_raw = d.Q("SELECT uid, mirrors, verified FROM b WHERE raw_hash=?", (raw_hash,))
     if dup_raw:
         uid, mr, ver = dup_raw[0]
         if u not in str(mr):
@@ -105,8 +112,20 @@ def p_dd(b, mc, u, fp, pv, ex):
 
     # 4. No Match - Insert New
     uid = f"{u}|{b.get('id')}"
-    d.Q("REPLACE INTO b(uid,eid,u,v,pv,raw,exp,fp,mirrors,sl,mname,name)VALUES(?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?,?)",
-         (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, raw_json, ex.isoformat() if ex else None, fp, u, mc, b.get('name')))
+    
+    # Extract config fields
+    conf = md.extract_config(b)
+    conf_vals = [conf.get(f"conf_{k}") for k in md.CONF_KEYS]
+    
+    # Dynamic Column Construction
+    cols = "uid,eid,u,v,pv,raw_hash,exp,fp,mirrors,sl,mname,name," + ",".join([f"conf_{k}" for k in md.CONF_KEYS])
+    placeholders = ",".join(["?"] * (12 + len(conf_vals)))
+    
+    # Values: Core + Conf
+    # Core: uid, eid, u, v, pv, raw_hash, exp, fp, mirrors, sl, mname, name
+    vals = (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, raw_hash, ex.isoformat() if ex else None, fp, u, mc, b.get('name')) + tuple(conf_vals)
+    
+    d.Q(f"REPLACE INTO b({cols}) VALUES({placeholders})", vals)
     return None
 
 def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
