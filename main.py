@@ -34,11 +34,17 @@ def h_sf(u, ac=None):
     at = json.loads(at) if at else []
     
     if st == 'active':
+        # Even in active, if we have tried all (ac provided), record them
+        if ac:
+             for user in ac:
+                if user not in at:
+                    at.append(user)
+        
         nfc = fc + 1
         if nfc >= 5:
-            d.Q("UPDATE t SET status='purgatory', failure_count=5 WHERE u=?", (u,))
+            d.Q("UPDATE t SET status='purgatory', failure_count=5, alts_tried=? WHERE u=?", (json.dumps(at), u))
         else:
-            d.Q("UPDATE t SET failure_count=? WHERE u=?", (nfc, u))
+            d.Q("UPDATE t SET failure_count=?, alts_tried=? WHERE u=?", (nfc, json.dumps(at), u))
     elif st == 'purgatory':
         nrc = rc + 1
         # If ac (all_creds) is provided, we check if all are in at (alts_tried)
@@ -90,186 +96,321 @@ def p_dd(b, mc, u, fp, pv, ex):
     # 3. No Match - Insert New
     uid = f"{u}|{b.get('id')}"
     d.Q("REPLACE INTO b(uid,eid,u,v,pv,raw,exp,fp,mirrors,sl,mname,name)VALUES(?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP,?,?)",
-         (uid, b.get('id'), u, b.get('amount',0), pv, json.dumps(b), ex.isoformat() if ex else None, fp, u, mc, b.get('name')))
+         (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, json.dumps(b), ex.isoformat() if ex else None, fp, u, mc, b.get('name')))
     return None
 
 def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
-    # pxs is now ignored, we fetch live from engine
-    p_ip = n.g_nhp(c.IP_KEY)
-    if not p_ip:
-        io.err("FATAL", "ProxyEngine", "Proxy pool exhausted. Pausing system.")
-        st.p()
-        return
-
-    s = n.s(p_ip)
-    tmp = f'data/tmp_{wid}.csv'
-    io.ci(md.H, tmp)
-
-    for url, l, pw in tks:
-        if st.ist: break
-        st.wfr()
-        
-        # Periodically re-check proxy health or if it was marked burned by another thread
-        # For simplicity, we stick with one proxy per worker life for now
-        # but we verify it's still active
-        res_st = d.Q("SELECT status FROM proxy_health WHERE proxy=?", (p_ip,))
-        if not res_st or res_st[0][0] != 'active':
+    try:
+        # pxs is now ignored, we fetch live from engine
+        if not pxs:
+            p_ip = None
+        else:
             p_ip = n.g_nhp(c.IP_KEY)
             if not p_ip:
-                st.p()
+                with lx['idx']:
+                    sts['idx'] += 1
+                    c_idx = sts['idx']
+                u.up({
+                    'index': c_idx,
+                    'wid': str(wid),
+                    'nw': str(nw),
+                    'successes': sts['suc'],
+                    'failures': sts['fail'],
+                    'total_bonuses': sts['tot'],
+                    'site_url': 'PROXY_ERROR',
+                    'status_message': 'E102',
+                    'N': N,
+                    'ip_score': ips
+                })
+                io.err("FATAL", "ProxyEngine", "Proxy pool exhausted. Worker stopping.")
                 return
-            s = n.s(p_ip)
 
-        with lx['idx']:
-            sts['idx'] += 1
-            c_idx = sts['idx']
-        
-        t_start = time.perf_counter()
-        time.sleep(random.uniform(c.MIN_DELAY, c.MAX_DELAY))
-        
-        try:
-            # Check current status
-            r_st = d.Q("SELECT status FROM t WHERE u=?", (url,))
-            curr_st = r_st[0][0] if r_st else 'active'
+        s = n.s(p_ip)
+        tmp = f'data/tmp_{wid}.csv'
+        io.ci(md.H, tmp)
 
-            t = n.g(s, url)
-            mid, mn = p.g_md(t)
-            ep = ap.g_au(url)
-            d.Q("INSERT OR IGNORE INTO t(u,m)VALUES(?,?)", (url, mn))
+        for url, l, pw in tks:
+            if st.ist: break
+            st.wfr()
             
-            cached = io.L(l, url)
-            ud = None
-            if cached:
-                try:
-                    ts = datetime.datetime.fromisoformat(cached['ts']).replace(tzinfo=datetime.timezone.utc)
-                    if (datetime.datetime.now(datetime.timezone.utc) - ts).total_seconds() < 21600:
-                        s.cookies.update(cached['ck'])
-                        ud = cached['data']
-                except: pass
+            # Periodically re-check proxy health or if it was marked burned by another thread
+            # Skip if using localhost (p_ip is None)
+            if p_ip:
+                res_st = d.Q("SELECT status FROM proxy_health WHERE proxy=?", (p_ip,))
+                if not res_st or res_st[0][0] != 'active':
+                    p_ip = n.g_nhp(c.IP_KEY)
+                    if not p_ip:
+                        return
+                    s = n.s(p_ip)
+
+            with lx['idx']:
+                sts['idx'] += 1
+                c_idx = sts['idx']
             
-            if not ud:
-                try:
-                    ud = au.ln(s, ep, l, pw, mid)
-                except Exception as e:
-                    if curr_st in ['purgatory', 'pruned']:
+            t_start = time.perf_counter()
+            time.sleep(random.uniform(c.MIN_DELAY, c.MAX_DELAY))
+            
+            try:
+                # Check current status
+                r_st = d.Q("SELECT status FROM t WHERE u=?", (url,))
+                curr_st = r_st[0][0] if r_st else 'active'
+
+                t = n.g(s, url)
+                mid, mn = p.g_md(t)
+                ep = ap.g_au(url)
+                d.Q("INSERT OR IGNORE INTO t(u,m)VALUES(?,?)", (url, mn))
+                
+                cached = io.L(l, url)
+                ud = None
+                if cached:
+                    try:
+                        ts = datetime.datetime.fromisoformat(cached['ts']).replace(tzinfo=datetime.timezone.utc)
+                        if (datetime.datetime.now(datetime.timezone.utc) - ts).total_seconds() < 21600:
+                            s.cookies.update(cached['ck'])
+                            ud = cached['data']
+                    except: pass
+                
+                if not ud:
+                    try:
+                        ud = au.ln(s, ep, l, pw, mid)
+                    except Exception as e:
+                        # Immediate failover for ALL statuses
+                        login_success = False
                         for alt_l, alt_p in ax:
                             if alt_l == l: continue
                             try:
                                 ud = au.ln(s, ep, alt_l, alt_p, mid)
                                 if ud:
                                     l = alt_l
+                                    pw = alt_p  # Update password for retry if needed
+                                    login_success = True
                                     break
                             except: pass
-                    if not ud: raise e
-            
-            try:
-                r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
+                        
+                        if not login_success:
+                            raise e
+                
+                try:
+                    r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
+                except Exception as e:
+                    # If data fetch fails, maybe retry login once with current user
+                    ud = au.ln(s, ep, l, pw, mid)
+                    io.S(l, url, s.cookies, ud)
+                    r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
+
+                h_ss(url, l)
+
+                if sr:
+                    try:
+                        os.makedirs('data/raw_responses', exist_ok=True)
+                        ts_slug = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                        u_slug = url.replace('https://','').replace('/','_')
+                        with open(f'data/raw_responses/{ts_slug}_{u_slug}.json', 'w', encoding='utf-8') as f_raw:
+                            json.dump(r, f_raw, indent=2)
+                    except: pass
+
+                B_raw = r.get('data',{})
+                B = []
+                for bk in ['bonus', 'promotions']:
+                    bv = B_raw.get(bk, [])
+                    if isinstance(bv, list):
+                        B += bv
+                    elif isinstance(bv, dict):
+                        B.append(bv)
+                
+                # Filter for amount > 0
+                B_filtered = []
+                for b in B:
+                    k = md.nm(b)
+                    if f.s_fl(k.get('amount')) > 0:
+                        B_filtered.append(b)
+                B = B_filtered
+                
+                sb = len(B)
+                is_exp = False
+                
+                for b in B:
+                    k = md.nm(b)
+                    pv = f.c_pv(k)
+                    ex = f.e_ex(str(k.get('name','')) + str(k.get('claimcondition','')))
+                    fp = f.g_fp(k)
+                    
+                    if ex and (ex - datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=10)))).total_seconds() < 172800:
+                        is_exp = True
+                    
+                    p_dd(k, mn, url, fp, pv, ex)
+                    
+                    io.ca(md.H, md.rw(k, url, mn, pv, 1), tmp)
+
+                with lx['stats']:
+                    sts['tot'] += sb
+                    sts['suc'] += 1
+                    c_tot = sts['tot']
+                    c_suc = sts['suc']
+                
+                el = time.perf_counter() - t_start
+                u.up({
+                    'index': c_idx,
+                    'wid': str(wid),
+                    'nw': str(nw), # Number of workers
+                    'successes': c_suc,
+                    'failures': sts['fail'],
+                    'total_bonuses': c_tot,
+                    'site_url': url,
+                    'status_message': '✅',
+                    'site_bonuses_gt_zero': sb,
+                    'N': N,
+                    'elapsed': el,
+                    'is_expiring': is_exp,
+                    'ip_score': ips
+                })
+
             except Exception as e:
-                # If data fetch fails, maybe retry login once with current user
-                ud = au.ln(s, ep, l, pw, mid)
-                io.S(l, url, s.cookies, ud)
-                r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
-
-            h_ss(url, l)
-
-            if sr:
-                try:
-                    os.makedirs('data/raw_responses', exist_ok=True)
-                    ts_slug = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-                    u_slug = url.replace('https://','').replace('/','_')
-                    with open(f'data/raw_responses/{ts_slug}_{u_slug}.json', 'w', encoding='utf-8') as f_raw:
-                        json.dump(r, f_raw, indent=2)
-                except: pass
-
-            B = r.get('data',{}).get('bonus',[]) + r.get('data',{}).get('promotions',[])
-            sb = len(B)
-            is_exp = False
-            
-            for b in B:
-                k = md.nm(b)
-                pv = f.c_pv(k)
-                ex = f.e_ex(str(k.get('name','')) + str(k.get('claimcondition','')))
-                fp = f.g_fp(k)
+                with lx['stats']:
+                    sts['fail'] += 1
+                    c_fail = sts['fail']
                 
-                if ex and (ex - datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=10)))).total_seconds() < 172800:
-                    is_exp = True
+                el = time.perf_counter() - t_start
+                es = str(e)
                 
-                p_dd(k, mn, url, fp, pv, ex)
+                if isinstance(e, requests.exceptions.HTTPError):
+                    ec = e.response.status_code
+                    es = f"HTTP {ec}"
+                elif "g_md" in es or "Missing MERCHANT" in es: ec = 201
+                elif "Captcha" in es or "bot" in es.lower(): ec = 202
+                elif "Failed to resolve" in es or "gaierror" in es: ec = 102
+                elif "ReadTimeout" in es or "Timeout" in es: ec = 104
+                elif "ConnectionRefused" in es: ec = 101
+                elif "ConnectionError" in es: ec = 103
+                elif "403" in es or "Cloudflare" in es: ec = 403
+                elif "login" in es.lower(): ec = 304
+                elif "NoneType" in es: ec = 302
+                else: ec = 301
                 
-                io.ca(md.H, md.rw(k, url, mn, pv, 1), tmp)
-
-            with lx['stats']:
-                sts['tot'] += sb
-                sts['suc'] += 1
-                c_tot = sts['tot']
-                c_suc = sts['suc']
-            
-            el = time.perf_counter() - t_start
-            u.up({
-                'index': c_idx,
-                'wid': str(wid),
-                'nw': str(nw), # Number of workers
-                'successes': c_suc,
-                'failures': sts['fail'],
-                'total_bonuses': c_tot,
-                'site_url': url,
-                'status_message': '✅',
-                'site_bonuses_gt_zero': sb,
-                'N': N,
-                'elapsed': el,
-                'is_expiring': is_exp,
-                'ip_score': ips
-            })
-
-        except Exception as e:
-            with lx['stats']:
-                sts['fail'] += 1
-                c_fail = sts['fail']
-            
-            el = time.perf_counter() - t_start
-            es = str(e)
-            
-            if isinstance(e, requests.exceptions.HTTPError):
-                ec = e.response.status_code
-                es = f"HTTP {ec}"
-                if ec == 403:
+                if ec in [101, 102, 103, 104, 403]:
                     n.m_pb(p_ip)
-            elif "g_md" in es or "Missing MERCHANT" in es: ec = 201
-            elif "Captcha" in es or "bot" in es.lower(): ec = 202
-            elif "Failed to resolve" in es or "gaierror" in es: ec = 102
-            elif "ReadTimeout" in es or "Timeout" in es: ec = 104
-            elif "ConnectionRefused" in es: ec = 101
-            elif "ConnectionError" in es: ec = 103
-            elif "403" in es or "Cloudflare" in es: ec = 403
-            elif "login" in es.lower(): ec = 304
-            elif "NoneType" in es: ec = 302
-            else: ec = 301
+                
+                if ec in [201, 202, 302, 303]:
+                    try:
+                        os.makedirs('data/debug', exist_ok=True)
+                        ts_slug = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                        u_slug = url.replace('https://','').replace('/','_')
+                        with open(f'data/debug/E{ec}_{ts_slug}_{u_slug}.html', 'w', encoding='utf-8') as f_debug:
+                            f_debug.write(t if 't' in locals() else "No HTML captured")
+                    except: pass
+                
+                io.err(f"E{ec}", url, es)
+                h_sf(url, [u for u, p in ax])
+                
+                u.up({
+                    'index': c_idx,
+                    'successes': sts['suc'],
+                    'failures': c_fail,
+                    'total_bonuses': sts['tot'],
+                    'site_url': url,
+                    'status_message': f'E{ec}',
+                    'site_bonuses_gt_zero': 0,
+                    'N': N,
+                    'elapsed': el,
+                    'ip_score': ips,
+                    'error_details': es
+                })
+    except Exception as e:
+        print(f"WORKER FATAL: {e}")
+        traceback.print_exc()
+
+import traceback
+
+def run_scraper():
+    print("Initializing Database...")
+    d.I()
+    print("Database Initialized.")
+    io.ci(md.H)
+    print("Starting Web Server...")
+    threading.Thread(target=w.start_server, daemon=True).start()
+    print("Web Server Started.")
+    
+    sr = "--raw" in sys.argv or "-r" in sys.argv
+    sm = "--shuffle" in sys.argv or "-s" in sys.argv
+    
+    try:
+        print("Parsing Config...")
+        us, ax = c.p(fs=sm)
+        print(f"Loaded {len(us)} URLs and {len(ax)} credentials.")
+        tks = [(url, l, pw) for l, pw in ax for url in us]
+        
+        # Retest Scheduler Logic
+        try:
+            r_res = d.Q("SELECT COUNT(*) FROM m")
+            r_cnt = r_res[0][0] + 1 if r_res else 1
+            if r_cnt % 5 == 0:
+                p_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='purgatory'")]
+                if p_us:
+                    print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
+                    tks += [(url, l, pw) for l, pw in ax for url in p_us]
             
-            if ec in [201, 202, 302, 303]:
+            if r_cnt % 125 == 0:
+                pr_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='pruned'")]
+                if pr_us:
+                    print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
+                    tks += [(url, l, pw) for l, pw in ax for url in pr_us]
+        except Exception as e:
+            print(f"Scheduler error: {e}")
+
+        N = len(tks)
+        print(f"Total tasks to perform: {N}")
+        if N == 0:
+            print("No tasks to perform.")
+            return
+
+        sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
+        lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
+        
+        print("Checking IP Health...")
+        ips, _ = nh.c_ih(c.IP_KEY, '127.0.0.1')
+        print(f"IP Health Checked: {ips}")
+        px = c.g_px()
+        
+        # Sync proxies to DB
+        if px:
+            print(f"Syncing {len(px)} proxies to DB...")
+            for p_str in px:
+                d.Q("INSERT OR IGNORE INTO proxy_health (proxy, status) VALUES (?, 'active')", (p_str,))
+
+        nw = 2 if px else 1
+        nw = max(1, min(nw, N))
+        print(f"Starting {nw} workers...")
+        
+        cks = [tks[i::nw] for i in range(nw)]
+        
+        with cf.ThreadPoolExecutor(max_workers=nw) as ex:
+            fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax, nw) for i in range(nw)]
+            # Wait and check for exceptions
+            for future in cf.as_completed(fts):
                 try:
-                    os.makedirs('data/debug', exist_ok=True)
-                    ts_slug = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-                    u_slug = url.replace('https://','').replace('/','_')
-                    with open(f'data/debug/E{ec}_{ts_slug}_{u_slug}.html', 'w', encoding='utf-8') as f_debug:
-                        f_debug.write(t if 't' in locals() else "No HTML captured")
-                except: pass
+                    future.result()
+                except Exception as exc:
+                    print(f"Worker generated an exception: {exc}")
             
-            io.err(f"E{ec}", url, es)
-            h_sf(url, [u for u, p in ax])
+        print("All workers finished. Updating run metrics...")
+        # Update run metrics
+        d.Q("INSERT INTO m(ts, cnt, new, err) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
+             (sts['tot'], sts['suc'], sts['fail']))
             
-            u.up({
-                'index': c_idx,
-                'successes': sts['suc'],
-                'failures': c_fail,
-                'total_bonuses': sts['tot'],
-                'site_url': url,
-                'status_message': f'E{ec}',
-                'site_bonuses_gt_zero': 0,
-                'N': N,
-                'elapsed': el,
-                'ip_score': ips,
-                'error_details': es
-            })
+        for i in range(nw):
+            tmp = f'data/tmp_{i}.csv'
+            if os.path.exists(tmp):
+                with open(tmp, 'r') as f_in:
+                    reader = csv.DictReader(f_in)
+                    for row in reader:
+                        io.ca(md.H, row)
+                os.remove(tmp)
+        print("Metrics updated. Done.")
+                
+    except Exception as e:
+        print(f"FATAL ERROR: {e}")
+        traceback.print_exc()
+        io.err("FATAL", "500", str(e))
 
 if __name__ == "__main__":
     if "-h" in sys.argv or "--help" in sys.argv:
@@ -290,86 +431,4 @@ if __name__ == "__main__":
         else:
             u.VB = "med"
 
-    def run_scraper(app_instance=None):
-        if app_instance:
-            u.TUI_APP = app_instance
-            
-        d.I()
-        io.ci(md.H)
-        threading.Thread(target=w.start_server, daemon=True).start()
-        
-        sr = "--raw" in sys.argv or "-r" in sys.argv
-        sm = "--shuffle" in sys.argv or "-s" in sys.argv
-        
-        try:
-            us, ax = c.p(fs=sm)
-            tks = [(url, l, pw) for l, pw in ax for url in us]
-            
-            # Retest Scheduler Logic
-            try:
-                r_cnt = d.Q("SELECT COUNT(*) FROM m")[0][0] + 1
-                if r_cnt % 5 == 0:
-                    p_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='purgatory'")]
-                    if p_us:
-                        print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
-                        tks += [(url, l, pw) for l, pw in ax for url in p_us]
-                
-                if r_cnt % 125 == 0:
-                    pr_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='pruned'")]
-                    if pr_us:
-                        print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
-                        tks += [(url, l, pw) for l, pw in ax for url in pr_us]
-            except Exception as e:
-                print(f"Scheduler error: {e}")
-
-            N = len(tks)
-            if N == 0:
-                print("No tasks to perform.")
-                if app_instance: app_instance.exit()
-                return
-
-            sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
-            lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
-            
-            ips, _ = nh.c_ih(c.IP_KEY, '127.0.0.1')
-            px = c.g_px()
-            nw = 2 if px else 1
-            nw = min(nw, N)
-            
-            cks = [tks[i::nw] for i in range(nw)]
-            
-            with cf.ThreadPoolExecutor(max_workers=nw) as ex:
-                fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax, nw) for i in range(nw)]
-                cf.wait(fts)
-                
-            # Update run metrics
-            d.Q("INSERT INTO m(ts, cnt, new, err) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
-                 (sts['tot'], sts['suc'], sts['fail']))
-                
-            for i in range(nw):
-                tmp = f'data/tmp_{i}.csv'
-                if os.path.exists(tmp):
-                    with open(tmp, 'r') as f_in:
-                        reader = csv.DictReader(f_in)
-                        for row in reader:
-                            io.ca(md.H, row)
-                    os.remove(tmp)
-            
-            if app_instance: app_instance.exit()
-                    
-        except Exception as e:
-            io.err("FATAL", "500", str(e))
-            if app_instance: app_instance.exit()
-
-    if "--no-tui" in sys.argv:
-        run_scraper(None)
-    else:
-        from tui import ConductorApp
-        app = ConductorApp()
-        # We need to run scraper in a thread, with a small delay for UI setup
-        def delayed_start():
-            time.sleep(1)
-            run_scraper(app)
-            
-        threading.Thread(target=delayed_start, daemon=True).start()
-        app.run()
+    run_scraper()
