@@ -337,7 +337,24 @@ def run_scraper():
         print("Parsing Config...")
         us, ax = c.p(fs=sm)
         print(f"Loaded {len(us)} URLs and {len(ax)} credentials.")
-        tks = [(url, l, pw) for l, pw in ax for url in us]
+        
+        # Helper to select best credential for a URL
+        def get_task_for_url(u, creds):
+            # Check DB for preferred username
+            row = d.Q("SELECT username FROM t WHERE u=?", (u,))
+            saved_user = row[0][0] if row else None
+            
+            # Match with config credentials
+            if saved_user:
+                for user, pwd in creds:
+                    if user == saved_user:
+                        return (u, user, pwd)
+            
+            # Default to first credential
+            return (u, creds[0][0], creds[0][1])
+
+        # Generate tasks: 1 per URL
+        tks = [get_task_for_url(url, ax) for url in us]
         
         # Retest Scheduler Logic
         try:
@@ -347,13 +364,13 @@ def run_scraper():
                 p_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='purgatory'")]
                 if p_us:
                     print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
-                    tks += [(url, l, pw) for l, pw in ax for url in p_us]
+                    tks += [get_task_for_url(url, ax) for url in p_us]
             
             if r_cnt % 125 == 0:
                 pr_us = [r[0] for r in d.Q("SELECT u FROM t WHERE status='pruned'")]
                 if pr_us:
                     print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
-                    tks += [(url, l, pw) for l, pw in ax for url in pr_us]
+                    tks += [get_task_for_url(url, ax) for url in pr_us]
         except Exception as e:
             print(f"Scheduler error: {e}")
 
