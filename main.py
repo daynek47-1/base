@@ -414,20 +414,29 @@ def run_scraper():
         d.Q("INSERT INTO m(ts, cnt, new, err) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
              (sts['tot'], sts['suc'], sts['fail']))
             
-        for i in range(nw):
-            tmp = f'data/tmp_{i}.csv'
-            if os.path.exists(tmp):
-                with open(tmp, 'r') as f_in:
-                    reader = csv.DictReader(f_in)
-                    for row in reader:
-                        io.ca(md.H, row)
-                os.remove(tmp)
-        print("Metrics updated. Done.")
-                
     except Exception as e:
         print(f"FATAL ERROR: {e}")
         traceback.print_exc()
         io.err("FATAL", "500", str(e))
+    finally:
+        print("Cleaning up and merging data...")
+        if not os.path.exists('data/bonuses.csv'):
+            io.ci(md.H)
+            
+        # Dynamic check for any tmp files in data/
+        tmp_files = [f for f in os.listdir('data') if f.startswith('tmp_') and f.endswith('.csv')]
+        for tmp_f in tmp_files:
+            tmp = os.path.join('data', tmp_f)
+            try:
+                if os.path.exists(tmp):
+                    with open(tmp, 'r', encoding='utf-8') as f_in:
+                        reader = csv.DictReader(f_in)
+                        for row in reader:
+                            io.ca(md.H, row)
+                    os.remove(tmp)
+            except Exception as ex:
+                print(f"Error merging {tmp}: {ex}")
+        print("Data merge complete.")
 
 if __name__ == "__main__":
     if "-h" in sys.argv or "--help" in sys.argv:
