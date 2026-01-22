@@ -19,6 +19,6 @@
 - [x] Task: Conductor - User Manual Verification 'Dev & Util Consolidation' (Protocol in workflow.md)
 
 ## Phase 4: Final Verification
-- [ ] Task: Execute `python main.py -h` and run a sample scrape to ensure no broken dependencies.
-- [ ] Task: Verify that the directory structure is clean and only active tools remain.
-- [ ] Task: Conductor - User Manual Verification 'Final Verification' (Protocol in workflow.md)
+- [x] Task: Execute `python main.py -h` and run a sample scrape to ensure no broken dependencies.
+- [x] Task: Verify that the directory structure is clean and only active tools remain.
+- [x] Task: Conductor - User Manual Verification 'Final Verification' (Protocol in workflow.md)
