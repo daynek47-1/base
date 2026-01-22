@@ -19,3 +19,8 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ## [x] Track: IP Health v2 (Auto-Healing Proxies)
 *Link: [./conductor/tracks/ip_health_v2_20260115/](./conductor/tracks/ip_health_v2_20260115/)*
+
+---
+
+- [x] **Track: Unnecessary file consolidation or removal**
+*Link: [./conductor/tracks/file_consolidation_20260122/](./conductor/tracks/file_consolidation_20260122/)*
