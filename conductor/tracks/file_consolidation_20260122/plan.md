@@ -13,10 +13,10 @@
 - [x] Task: Conductor - User Manual Verification 'Data & GEP Cleanup' (Protocol in workflow.md)
 
 ## Phase 3: Dev & Util Consolidation
-- [ ] Task: Present a dry-run list of proposed removals/merges for `dev/01_etc/` and `util/`.
-- [ ] Task: Consolidate redundant layout simulators or utility snippets in `dev/01_etc/` into a single module.
-- [ ] Task: Delete legacy migration scripts and outdated utilities from `util/`.
-- [ ] Task: Conductor - User Manual Verification 'Dev & Util Consolidation' (Protocol in workflow.md)
+- [x] Task: Present a dry-run list of proposed removals/merges for `dev/01_etc/` and `util/`.
+- [x] Task: Consolidate redundant layout simulators or utility snippets in `dev/01_etc/` into a single module.
+- [x] Task: Delete legacy migration scripts and outdated utilities from `util/`.
+- [x] Task: Conductor - User Manual Verification 'Dev & Util Consolidation' (Protocol in workflow.md)
 
 ## Phase 4: Final Verification
 - [ ] Task: Execute `python main.py -h` and run a sample scrape to ensure no broken dependencies.
