@@ -7,10 +7,10 @@
 - [x] Task: Conductor - User Manual Verification 'Discovery & Backup' (Protocol in workflow.md)
 
 ## Phase 2: Data & GEP Cleanup
-- [ ] Task: Present a dry-run list of proposed removals for `data/` and `util/gep/` to the user.
-- [ ] Task: Remove approved temporary CSV, JSON, and log artifacts from `data/`.
-- [ ] Task: Remove intermediate matrix outputs and temporary scripts from `util/gep/`.
-- [ ] Task: Conductor - User Manual Verification 'Data & GEP Cleanup' (Protocol in workflow.md)
+- [x] Task: Present a dry-run list of proposed removals for `data/` and `util/gep/` to the user.
+- [x] Task: Remove approved temporary CSV, JSON, and log artifacts from `data/`.
+- [x] Task: Remove intermediate matrix outputs and temporary scripts from `util/gep/`.
+- [x] Task: Conductor - User Manual Verification 'Data & GEP Cleanup' (Protocol in workflow.md)
 
 ## Phase 3: Dev & Util Consolidation
 - [ ] Task: Present a dry-run list of proposed removals/merges for `dev/01_etc/` and `util/`.
