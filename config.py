@@ -12,8 +12,8 @@ C.read('in/config.ini')
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 TO = 15
 V = 0
-MIN_DELAY = C.getint('SETTINGS', 'min_delay', fallback=1)
-MAX_DELAY = C.getint('SETTINGS', 'max_delay', fallback=3)
+MIN_DELAY = C.getfloat('SETTINGS', 'min_delay', fallback=1.0)
+MAX_DELAY = C.getfloat('SETTINGS', 'max_delay', fallback=3.0)
 IP_KEY = C.get('SETTINGS', 'abuseipdb_key', fallback=None)
 
 def g_px():

@@ -125,7 +125,7 @@ def p_dd(b, mc, u, fp, pv, ex):
     placeholders = ",".join(["?"] * (12 + len(conf_vals)))
     
     # Values: Core + Conf
-    vals = (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, raw_hash, ex.isoformat() if ex else None, fp, u, mc, b.get('name')) + tuple(conf_vals)
+    vals = (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, raw_hash, ex.isoformat() if ex else None, fp, u, datetime.datetime.now().isoformat(), mc, b.get('name')) + tuple(conf_vals)
     
     d.Q(f"REPLACE INTO b({all_cols}) VALUES({placeholders})", vals)
     return None
@@ -174,9 +174,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
                         return
                     s = n.s(p_ip)
 
-            with lx['idx']:
-                sts['idx'] += 1
-                c_idx = sts['idx']
+            # (Index increment moved to end of processing for sequential UI)
             
             t_start = time.perf_counter()
             time.sleep(random.uniform(c.MIN_DELAY, c.MAX_DELAY))
@@ -187,7 +185,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
                 curr_st = r_st[0][0] if r_st else 'active'
 
                 t = n.g(s, url)
-                mid, mn = p.g_md(t)
+                mid, mn = p.g_md(t, s, url)
                 ep = ap.g_au(url)
                 d.Q("INSERT OR IGNORE INTO t(url,merchant_name)VALUES(?,?)", (url, mn))
                 
@@ -263,6 +261,7 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
                 B = B_filtered
                 
                 sb = len(B)
+                sb_new = 0
                 is_exp = False
                 
                 for b in B:
@@ -274,17 +273,27 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
                     if ex and (ex - datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=10)))).total_seconds() < 172800:
                         is_exp = True
                     
-                    p_dd(k, mn, url, fp, pv, ex)
+                    uid_res = p_dd(k, mn, url, fp, pv, ex)
+                    if uid_res is None:
+                        sb_new += 1
                     
                     io.ca(md.H, md.rw(k, url, mn, pv, 1), tmp)
 
                 with lx['stats']:
                     sts['tot'] += sb
+                    sts['new'] += sb_new
                     sts['suc'] += 1
                     c_tot = sts['tot']
+                    c_new = sts['new']
                     c_suc = sts['suc']
                 
                 el = time.perf_counter() - t_start
+                
+                # Get next index for sequential UI output
+                with lx['idx']:
+                    sts['idx'] += 1
+                    c_idx = sts['idx']
+
                 u.up({
                     'index': c_idx,
                     'wid': str(wid),
@@ -292,9 +301,11 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
                     'successes': c_suc,
                     'failures': sts['fail'],
                     'total_bonuses': c_tot,
+                    'total_new_bonuses': c_new,
                     'site_url': url,
                     'status_message': '✅',
                     'site_bonuses_gt_zero': sb,
+                    'site_new_bonuses': sb_new,
                     'N': N,
                     'elapsed': el,
                     'is_expiring': is_exp,
@@ -338,6 +349,11 @@ def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
                 io.err(f"E{ec}", url, es)
                 h_sf(url, [u for u, p in ax])
                 
+                # Get next index for sequential UI output (Error case)
+                with lx['idx']:
+                    sts['idx'] += 1
+                    c_idx = sts['idx']
+
                 u.up({
                     'index': c_idx,
                     'successes': sts['suc'],
@@ -416,7 +432,7 @@ def run_scraper():
             print("No tasks to perform.")
             return
 
-        sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0}
+        sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0, 'new': 0}
         lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
         
         print("Checking IP Health...")
@@ -430,14 +446,15 @@ def run_scraper():
             for p_str in px:
                 d.Q("INSERT OR IGNORE INTO proxy_health (proxy, status) VALUES (?, 'active')", (p_str,))
 
-        nw = 2 if px else 1
+        nw = (len(px) + 1) if px else 1
         nw = max(1, min(nw, N))
         print(f"Starting {nw} workers...")
         
         cks = [tks[i::nw] for i in range(nw)]
         
         with cf.ThreadPoolExecutor(max_workers=nw) as ex:
-            fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px, ax, nw) for i in range(nw)]
+            # Worker 0: Local (pxs=None), Worker 1+: Proxy (pxs=px)
+            fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px if i > 0 else None, ax, nw) for i in range(nw)]
             # Wait and check for exceptions
             for future in cf.as_completed(fts):
                 try:
@@ -475,8 +492,14 @@ def run_scraper():
         print("Data merge complete.")
 
 if __name__ == "__main__":
-    if "-h" in sys.argv or "--help" in sys.argv:
-        print("Usage: python main.py [OPTIONS]")
+    if "-h" in sys.argv or "--help" in sys.argv or "--manual" in sys.argv or "help" in sys.argv:
+        try:
+            from util.help import show_help
+            show_help(verbose=("--manual" in sys.argv or "--man" in sys.argv))
+        except ImportError:
+            # Fallback if help module is missing
+            print("Usage: python main.py [OPTIONS]")
+            print("Options: -v [min|med|max], -r (raw), -s (shuffle)")
         sys.exit(0)
 
     u.VB = "min"

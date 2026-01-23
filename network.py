@@ -25,7 +25,7 @@ def g_nhp(ak):
             SELECT proxy, burn_count FROM proxy_health 
             WHERE status = 'active' 
             OR (status = 'cooling' AND datetime(last_burn_ts, '+' || (burn_count * 12) || ' hours') < CURRENT_TIMESTAMP)
-            ORDER BY burn_count ASC, last_burn_ts ASC
+            ORDER BY burn_count ASC, RANDOM()
             LIMIT 1
         """
         res = d.Q(query)
