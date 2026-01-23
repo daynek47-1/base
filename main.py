@@ -149,6 +149,7 @@ async def main_async():
     database_module.I()
     io_manager_module.initialize_csv(models_module.BONUS_HEADERS, overwrite=True)
     io_manager_module.initialize_csv(models_module.BONUS_HEADERS, file_path='data/highvalue.csv', overwrite=True)
+    io_manager_module.initialize_csv(models_module.BONUS_HEADERS, file_path='data/bonuses.csv', overwrite=True)
     
     # Start Writer Threads
     db_thread = threading.Thread(target=database_writer_thread, daemon=True)
