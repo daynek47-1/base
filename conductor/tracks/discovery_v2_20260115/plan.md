@@ -5,11 +5,11 @@
 - [x] Task: Implement the regex-based extraction logic in `util/discover.py`. f6a6b94
 - [x] Task: Conductor - User Manual Verification 'Obfuscation-Aware Extraction' (Protocol in workflow.md)
 
-## Phase 2: Multi-Tier Crawling Engine
+## Phase 2: Multi-Tier Crawling Engine [checkpoint: 6d2f46f]
 - [x] Task: Write tests to verify the Level 2 recursion limit (Seed -> Candidate -> Mirror) and ensure the crawler doesn't drift into Level 3. f6a6b94
 - [x] Task: Refactor the `f_nu` (fetch new urls) function in `util/discover.py` to return metadata about found links (potential "List Pages" vs. direct mirror candidates). 1b92f1d
 - [x] Task: Implement the recursive `r_d` logic that visits Level 1 candidates if they match our keyword criteria. 1b92f1d
-- [~] Task: Conductor - User Manual Verification 'Multi-Tier Crawling Engine' (Protocol in workflow.md)
+- [x] Task: Conductor - User Manual Verification 'Multi-Tier Crawling Engine' (Protocol in workflow.md)
 
 ## Phase 3: Keyword & Container Isolation
 - [ ] Task: Write tests for `is_list_page(html, keywords)` and `extract_from_container(html, keywords)` to ensure links are only pulled from relevant sections.
