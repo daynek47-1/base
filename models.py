@@ -1,8 +1,10 @@
 import json
 
-H="url,merchant_name,external_id,bonus_name,transactiontype,bonusfixed,amount,minwithdraw,maxwithdraw,rollover,balance,claimconfig,claimcondition,bonus,bonusrandom,reset,mintopup,maxtopup,referlink,perceived_value,is_new".split(',')
+# Base headers for bonus discovery
+BONUS_HEADERS = "url,merchant_name,external_id,bonus_name,transactiontype,bonusfixed,amount,minwithdraw,maxwithdraw,rollover,balance,claimconfig,claimcondition,bonus,bonusrandom,reset,mintopup,maxtopup,referlink,perceived_value,is_new".split(',')
 
-CONF_KEYS = [
+# Keys within the 'claimconfig' JSON field that we want to flatten into dedicated columns
+CONFIGURATION_KEYS = [
     'startDate', 'max_round', 'claimTime', 'mobileAppOnly', 'registerBeforeDate', 
     'mustJoinTelegramChannel', 'maxCount', 'registerDate', 'withdrawLessThan', 
     'ignoreTrxAmount', 'walletId', 'reset', 'initialFreeTurnover', 'changeGameld', 
@@ -14,43 +16,58 @@ CONF_KEYS = [
     'deposit_free_limit', 'min_withdraw'
 ]
 
-# Update Headers for CSV exports to include conf_ fields
-H_EXT = H + [f"conf_{k}" for k in CONF_KEYS]
+# Extended headers for CSV exports including flattened configuration fields
+EXTENDED_BONUS_HEADERS = BONUS_HEADERS + [f"conf_{key}" for key in CONFIGURATION_KEYS]
 
-nm=lambda b:{k.lower():v for k,v in b.items()}
+def normalize_keys(bonus_dict):
+    """Lowercases all keys in a dictionary for case-insensitive access."""
+    return {key.lower(): value for key, value in bonus_dict.items()}
 
-def extract_config(b):
+def extract_config_fields(bonus_dict):
     """
-    Extracts flattened config fields from a bonus object.
+    Extracts and flattens nested JSON config fields from 'claimconfig' 
+    into a flat dictionary prefixed with 'conf_'.
     """
-    cc = b.get('claimconfig')
-    if isinstance(cc, str):
-        try: cc = json.loads(cc)
-        except: cc = {}
-    elif not isinstance(cc, dict):
-        cc = {}
+    claim_config = bonus_dict.get('claimconfig')
+    if isinstance(claim_config, str):
+        try: 
+            claim_config = json.loads(claim_config)
+        except: 
+            claim_config = {}
+    elif not isinstance(claim_config, dict):
+        claim_config = {}
         
-    res = {}
-    for k in CONF_KEYS:
-        val = cc.get(k)
-        if isinstance(val, (list, dict)):
-            val = json.dumps(val)
-        res[f"conf_{k}"] = str(val) if val is not None else None
-    return res
+    flattened_config = {}
+    for key in CONFIGURATION_KEYS:
+        value = claim_config.get(key)
+        if isinstance(value, (list, dict)):
+            value = json.dumps(value)
+        flattened_config[f"conf_{key}"] = str(value) if value is not None else None
+    return flattened_config
 
-# Updated rw to map internal scraper keys to verbose CSV headers
-def rw(b, u, m, p, n):
-    # Base dict from scraped data (b)
-    base = {k: b.get(k, b.get(k.upper(), '')) for k in H}
+def map_bonus_to_row(bonus_data, site_url, merchant_name, pv_score, is_new):
+    """
+    Maps a raw bonus dictionary from the scraper to the standardized CSV/DB header format.
+    """
+    # Create base dictionary mapping available keys to headers
+    row = {header: bonus_data.get(header, bonus_data.get(header.upper(), '')) for header in BONUS_HEADERS}
     
-    # Overwrites
-    base['url'] = u
-    base['merchant_name'] = m
-    base['perceived_value'] = p
-    base['is_new'] = n
+    # Overwrite/Set specific fields
+    row['url'] = site_url
+    row['merchant_name'] = merchant_name
+    row['perceived_value'] = pv_score
+    row['is_new'] = is_new
     
-    # Map old keys if missing
-    if not base.get('external_id'): base['external_id'] = b.get('id', '')
-    if not base.get('bonus_name'): base['bonus_name'] = b.get('name', '')
+    # Handle common alias mappings
+    if not row.get('external_id'): 
+        row['external_id'] = bonus_data.get('id', '')
+    if not row.get('bonus_name'): 
+        row['bonus_name'] = bonus_data.get('name', '')
     
-    return base
+    return row
+
+# Compatibility aliases
+H = BONUS_HEADERS
+H_EXT = EXTENDED_BONUS_HEADERS
+nm = normalize_keys
+rw = map_bonus_to_row

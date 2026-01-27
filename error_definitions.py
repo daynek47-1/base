@@ -7,8 +7,8 @@ ERROR_DEFINITIONS = {
         "verbose": "The server for the website is not responding. The domain resolves, but the host is unreachable."
     },
     102: {
-        "brief": "DNS Error",
-        "verbose": "The domain name could not be resolved. Check DNS settings or if the domain has expired."
+        "brief": "Proxy/DNS Error",
+        "verbose": "The proxy pool is exhausted or the domain could not be resolved."
     },
     103: {
         "brief": "Connection Error",

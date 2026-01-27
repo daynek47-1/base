@@ -12,16 +12,16 @@ def test_proxy():
     print(f"Testing Proxy: {px}")
     
     # Initialize session with proxy
-    s = n.s(px)
+    s = n.create_session(px)
     
     try:
         # Use a reliable IP echo service
         url = "https://api.ipify.org?format=json"
         print(f"Fetching IP via {url}...")
         
-        # Using n.g (which handles redirects and uses the session)
-        # Note: n.g returns text, not json, but we can print it
-        res_text = n.g(s, url)
+        # Using n.get_html (which handles redirects and uses the session)
+        # Note: n.get_html returns text, not json, but we can print it
+        res_text = n.get_html(s, url)
         print(f"Response (masked IP): {res_text}")
         
         if any(char.isdigit() for char in res_text):

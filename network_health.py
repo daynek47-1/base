@@ -27,9 +27,13 @@ def c_ih(k, ip):
             # Update cache
             d.Q("REPLACE INTO ip_cache (ip, score, ts) VALUES (?, ?, CURRENT_TIMESTAMP)", (ip, score))
             return score, "Live"
+        # Fail open on Rate Limit to preserve proxies
+        if resp.status_code == 429:
+            return 0, "Rate Limit"
         return 100, f"HTTP {resp.status_code}"
     except Exception as e:
-        return 100, str(e)
+        # Fail open on connection errors to prevent mass burning
+        return 0, str(e)
 
 def i_pb(k, ip):
     """Is proxy burned? (Score > 50)"""

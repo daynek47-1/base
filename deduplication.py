@@ -1,67 +1,74 @@
-import difflib as dl
+import difflib
 import re
 
-def c_nm(n):
+def clean_name(name):
     """
     Normalizes a bonus name by removing HTML tags and collapsing whitespace.
     """
-    if not n:
+    if not name:
         return ""
     # Remove HTML tags
-    n = re.sub(r'<[^>]+>', '', n)
+    name = re.sub(r'<[^>]+>', '', name)
     # Normalize whitespace
-    n = ' '.join(n.split())
-    return n.lower()
+    name = ' '.join(name.split())
+    return name.lower()
 
-def e_nb(s):
+def extract_numbers(text):
     """
-    Extracts all numbers from a string.
+    Extracts all sequences of digits from a string.
     """
-    return re.findall(r'\d+', s)
+    return re.findall(r'\d+', text)
 
-def e_rn(s):
+def extract_roman_numerals(text):
     """
-    Extracts potential roman numerals (I, II, III, IV, V, VI, VII, VIII, IX, X)
-    that appear as separate words.
+    Extracts potential roman numerals (I through X) that appear as separate words.
     """
-    return re.findall(r'\b(i{1,3}|iv|v|vi{1,3}|ix|x)\b', s)
+    return re.findall(r'\b(i{1,3}|iv|v|vi{1,3}|ix|x)\b', text)
 
-def c_sm(s1, s2):
+def calculate_similarity(string1, string2):
     """
     Calculates the similarity ratio between two strings using difflib.
     """
-    return dl.SequenceMatcher(None, c_nm(s1), c_nm(s2)).ratio()
+    return difflib.SequenceMatcher(None, clean_name(string1), clean_name(string2)).ratio()
 
-def i_fm(s1, s2, th=0.80):
+def is_fuzzy_match(string1, string2, threshold=0.80):
     """
     Returns True if the similarity between two strings is above the threshold
-    AND they don't have conflicting numbers or roman numerals.
+    AND they don't have conflicting numbers or roman numerals (which often 
+    distinguish different tiers of the same bonus).
     """
-    c1 = c_nm(s1)
-    c2 = c_nm(s2)
+    cleaned1 = clean_name(string1)
+    cleaned2 = clean_name(string2)
     
-    if not c1 and not c2:
+    if not cleaned1 and not cleaned2:
         return True
-    if not c1 or not c2:
+    if not cleaned1 or not cleaned2:
         return False
         
-    r = dl.SequenceMatcher(None, c1, c2).ratio()
+    ratio = difflib.SequenceMatcher(None, cleaned1, cleaned2).ratio()
     
-    if r < th:
+    if ratio < threshold:
         return False
         
-    # Check for conflicting numbers
-    n1 = e_nb(c1)
-    n2 = e_nb(c2)
-    if n1 != n2:
-        if n1 and n2:
+    # Check for conflicting numbers (e.g., "100% Bonus" vs "200% Bonus")
+    nums1 = extract_numbers(cleaned1)
+    nums2 = extract_numbers(cleaned2)
+    if nums1 != nums2:
+        if nums1 and nums2:
             return False
             
-    # Check for conflicting roman numerals
-    r1 = e_rn(c1)
-    r2 = e_rn(c2)
-    if r1 != r2:
-        if r1 and r2:
+    # Check for conflicting roman numerals (e.g., "Bonus I" vs "Bonus II")
+    romans1 = extract_roman_numerals(cleaned1)
+    romans2 = extract_roman_numerals(cleaned2)
+    if romans1 != romans2:
+        if romans1 and romans2:
             return False
             
     return True
+
+# Compatibility Aliases
+c_nm = clean_name
+e_nb = extract_numbers
+e_rn = extract_roman_numerals
+c_sm = calculate_similarity
+i_fm = is_fuzzy_match

@@ -1,1 +1,11 @@
 requests
+cloudscraper
+rich
+fastapi
+uvicorn
+beautifulsoup4
+psutil
+pydantic
+aiohttp
+aiosqlite
+uvloop

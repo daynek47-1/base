@@ -1,9 +1,9 @@
 # Plan: Discovery v2 (Recursive Crawling)
 
 ## Phase 1: Obfuscation-Aware Extraction (TDD)
-- [~] Task: Write unit tests in `tests/test_discovery_v2.py` for a new `extract_obfuscated_urls(text)` function that identifies `example[.]com`, `site-a . com`, and standard `href` links.
-- [ ] Task: Implement the regex-based extraction logic in `util/discover.py`.
-- [ ] Task: Conductor - User Manual Verification 'Obfuscation-Aware Extraction' (Protocol in workflow.md)
+- [x] Task: Write unit tests in `tests/test_discovery_v2.py` for a new `extract_obfuscated_urls(text)` function that identifies `example[.]com`, `site-a . com`, and standard `href` links. f6a6b94
+- [x] Task: Implement the regex-based extraction logic in `util/discover.py`. f6a6b94
+- [~] Task: Conductor - User Manual Verification 'Obfuscation-Aware Extraction' (Protocol in workflow.md)
 
 ## Phase 2: Multi-Tier Crawling Engine
 - [ ] Task: Write tests to verify the Level 2 recursion limit (Seed -> Candidate -> Mirror) and ensure the crawler doesn't drift into Level 3.

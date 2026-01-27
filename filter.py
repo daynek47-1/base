@@ -3,38 +3,55 @@ import datetime
 import db as d
 import hashlib
 from math import pow, log2, log10
-from deduplication import i_fm
+from deduplication import is_fuzzy_match
 from urllib.parse import urlparse
 
-def s_fl(v, default=0.0):
-    """Safe float conversion."""
-    if isinstance(v, (int, float)): return float(v)
-    if isinstance(v, str):
-        try: return float(v)
-        except: return default
-    if isinstance(v, dict):
-        # Try to extract a value if it's a dict like {'value': 100} or similar
-        return s_fl(v.get('value', v.get('amount', default)), default)
+def safe_float(value, default=0.0):
+    """Safely converts a value to float, handling strings and nested dicts."""
+    if isinstance(value, (int, float)): 
+        return float(value)
+    if isinstance(value, str):
+        try: 
+            return float(value)
+        except: 
+            return default
+    if isinstance(value, dict):
+        # Try common keys if value is a dictionary
+        return safe_float(value.get('value', value.get('amount', default)), default)
     return default
 
-def i_fd(nm, ex_nms, th=0.80):
+def is_fuzzy_duplicate(name, existing_names, threshold=0.80):
     """
-    Checks if new_name is a fuzzy duplicate of any name in existing_names.
+    Checks if 'name' is a fuzzy duplicate of any entry in 'existing_names'.
     Returns the matching existing name if found, else None.
     """
-    for n in ex_nms:
-        if i_fm(nm, n, th):
-            return n
+    for existing_name in existing_names:
+        if is_fuzzy_match(name, existing_name, threshold):
+            return existing_name
     return None
 
-def g_fp(b):
-    s = f"{b.get('name')}|{b.get('amount')}|{b.get('rollover')}|{b.get('minwithdraw')}|{b.get('maxwithdraw')}"
-    return hashlib.sha256(s.encode()).hexdigest()
+def generate_fingerprint(bonus_dict):
+    """Generates a SHA256 hash based on core bonus parameters to identify identical offers."""
+    # Salted string components
+    components = [
+        str(bonus_dict.get('name')),
+        str(bonus_dict.get('amount')),
+        str(bonus_dict.get('rollover')),
+        str(bonus_dict.get('minwithdraw')),
+        str(bonus_dict.get('maxwithdraw'))
+    ]
+    raw_string = "|".join(components)
+    return hashlib.sha256(raw_string.encode()).hexdigest()
 
-def g_up():
+def get_url_priorities():
+    """
+    Calculates scraping priority for all active URLs.
+    Priority is based on the total Perceived Value (PV) of known bonuses 
+    on the site and its domain mirrors.
+    """
     try:
-        # Join t (URLs) with b (Bonuses) to get PV per active URL
-        res = d.Q("""
+        # Aggregate PV per URL from the bonuses table
+        results = d.Q("""
             SELECT t.url, IFNULL(SUM(b.perceived_value), 0) 
             FROM t 
             LEFT JOIN b ON t.url = b.url 
@@ -42,72 +59,98 @@ def g_up():
             GROUP BY t.url
         """)
         
-        # Calculate domain scores and individual scores
         domain_scores = {}
         url_scores = {}
-        for url, pv in res:
-            url_scores[url] = s_fl(pv)
+        for url, total_pv in results:
+            pv_float = safe_float(total_pv)
+            url_scores[url] = pv_float
             try:
                 domain = urlparse(url).netloc
                 if domain:
-                    domain_scores[domain] = domain_scores.get(domain, 0.0) + s_fl(pv)
-            except: pass
+                    domain_scores[domain] = domain_scores.get(domain, 0.0) + pv_float
+            except: 
+                pass
             
-        # Final priority = individual PV + domain PV
-        final_prio = {}
-        for url, pv in url_scores.items():
+        # Final Priority Score = Site's specific PV + Total PV of its parent domain
+        priorities = {}
+        for url, pv_float in url_scores.items():
             try:
                 domain = urlparse(url).netloc
-                final_prio[url] = pv + domain_scores.get(domain, 0.0)
+                priorities[url] = pv_float + domain_scores.get(domain, 0.0)
             except:
-                final_prio[url] = pv
+                priorities[url] = pv_float
                 
-        return final_prio
+        return priorities
     except Exception as e:
-        print(f"Priority calculation error: {e}")
+        print(f"Error calculating priorities: {e}")
         return {}
 
-def e_ex(txt):
-    if not txt: return None
-    txt = str(txt)
-    # YYYY-MM-DD or DD/MM/YYYY or DD/MM
+def extract_expiration(text):
+    """Extracts a datetime object from a string containing various date formats."""
+    if not text: 
+        return None
+    text_str = str(text)
+    # Patterns: YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, DD/MM
     patterns = [r'\d{4}-\d{2}-\d{2}', r'\d{2}/\d{2}/\d{4}', r'\d{2}-\d{2}-\d{4}', r'\d{2}/\d{2}']
-    for p in patterns:
-        m = re.search(p, txt)
-        if m:
-            s = m.group()
+    for pattern in patterns:
+        match = re.search(pattern, text_str)
+        if match:
+            date_str = match.group()
             try:
-                if '-' in s and len(s) == 10:
-                    return datetime.datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=datetime.timezone(datetime.timedelta(hours=10)))
-                if '/' in s:
-                    if len(s) == 10:
-                        return datetime.datetime.strptime(s, "%d/%m/%Y").replace(tzinfo=datetime.timezone(datetime.timedelta(hours=10)))
-                    if len(s) == 5:
-                        return datetime.datetime.strptime(s + "/2026", "%d/%m/%Y").replace(tzinfo=datetime.timezone(datetime.timedelta(hours=10)))
-                if '-' in s and len(s) == 10:
-                    return datetime.datetime.strptime(s, "%d-%m-%Y").replace(tzinfo=datetime.timezone(datetime.timedelta(hours=10)))
-            except: pass
+                # Default to AEST (UTC+10) for project consistency
+                tz = datetime.timezone(datetime.timedelta(hours=10))
+                
+                if '-' in date_str and len(date_str) == 10:
+                    if date_str.startswith('20'): # YYYY-MM-DD
+                        return datetime.datetime.strptime(date_str, "%Y-%m-%d").replace(tzinfo=tz)
+                    else: # DD-MM-YYYY
+                        return datetime.datetime.strptime(date_str, "%d-%m-%Y").replace(tzinfo=tz)
+                
+                if '/' in date_str:
+                    if len(date_str) == 10: # DD/MM/YYYY
+                        return datetime.datetime.strptime(date_str, "%d/%m/%Y").replace(tzinfo=tz)
+                    if len(date_str) == 5: # DD/MM (Append current year)
+                        return datetime.datetime.strptime(date_str + "/2026", "%d/%m/%Y").replace(tzinfo=tz)
+            except: 
+                pass
     return None
 
-def c_pv(b):
-    am = s_fl(b.get('amount', 0))
-    if am <= 0: return 0
+def calculate_perceived_value(bonus_dict):
+    """
+    Calculates the 'Beatability' score using V14 of the PV Algorithm.
+    Balances rewards (amount, max withdraw) against penalties (min withdraw, rollover).
+    """
+    amount = safe_float(bonus_dict.get('amount', 0))
+    if amount <= 0: 
+        return 0
     
-    mw = s_fl(b.get('maxwithdraw', 0))
-    if mw <= 0: mw = 3776
+    max_withdraw = safe_float(bonus_dict.get('maxwithdraw', 0))
+    # Default high limit if not specified (Standard Freemium Tier)
+    if max_withdraw <= 0: 
+        import config
+        max_withdraw = config.DEFAULT_MAX_WITHDRAW
     
-    mi = s_fl(b.get('minwithdraw', 0))
-    ro = s_fl(b.get('rollover', 0))
+    min_withdraw = safe_float(bonus_dict.get('minwithdraw', 0))
+    rollover = safe_float(bonus_dict.get('rollover', 0))
     
-    # Formula: (10 * log2(mw + 1) * (1 + 0.2 * log10(am + 1))) / (pow(max(1, max(mi, am * ro) / am), 1.25) * (1 + ro / 20))
+    # Core Formula Components
+    reward_scaling = 10 * log2(max_withdraw + 1)
+    bonus_magnitude = 1 + 0.2 * log10(amount + 1)
+    numerator = reward_scaling * bonus_magnitude
     
-    term1 = 10 * log2(mw + 1)
-    term2 = 1 + 0.2 * log10(am + 1)
-    numerator = term1 * term2
+    # Withdrawal Difficulty Penalty
+    difficulty_ratio = max(1, max(min_withdraw, amount * rollover) / amount)
+    difficulty_penalty = pow(difficulty_ratio, 1.25)
+    rollover_penalty = 1 + rollover / 20
+    denominator = difficulty_penalty * rollover_penalty
     
-    denom_base = max(1, max(mi, am * ro) / am)
-    denom1 = pow(denom_base, 1.25)
-    denom2 = 1 + ro / 20
-    denominator = denom1 * denom2
-    
-    return max(0, numerator / denominator)
+    perceived_value = numerator / denominator
+    return max(0.0, perceived_value)
+
+# Compatibility Aliases
+s_fl = safe_float
+i_fd = is_fuzzy_duplicate
+g_fp = generate_fingerprint
+g_up = get_url_priorities
+e_ex = extract_expiration
+c_pv = calculate_perceived_value

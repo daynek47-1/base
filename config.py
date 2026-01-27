@@ -1,48 +1,79 @@
-from urllib3 import disable_warnings as dw
-import configparser as cp
+import urllib3
+import configparser
 import random
-import filter as f
-import db as d
+import filter as filter_module
+import db as database
 import os
 
-dw()
-C = cp.ConfigParser()
-C.read('in/config.ini')
+# Suppress insecure request warnings
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-TO = 15
-V = 0
-MIN_DELAY = C.getfloat('SETTINGS', 'min_delay', fallback=1.0)
-MAX_DELAY = C.getfloat('SETTINGS', 'max_delay', fallback=3.0)
-IP_KEY = C.get('SETTINGS', 'abuseipdb_key', fallback=None)
+# Initialize Config Parser
+config_reader = configparser.ConfigParser()
+config_reader.read('in/config.ini')
 
-def g_px():
-    p_path = 'in/proxies.txt'
-    if os.path.exists(p_path):
-        return [l.strip() for l in open(p_path) if l.strip()]
+# Global Constants
+USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+TIMEOUT = 15
+MIN_DELAY = config_reader.getfloat('SETTINGS', 'min_delay', fallback=1.0)
+MAX_DELAY = config_reader.getfloat('SETTINGS', 'max_delay', fallback=3.0)
+
+# Security & API Keys
+IP_KEY = config_reader.get('SETTINGS', 'abuseipdb_key', fallback=None)
+UI_USER = config_reader.get('SETTINGS', 'ui_user', fallback='admin')
+UI_PASS = config_reader.get('SETTINGS', 'ui_pass', fallback='password')
+
+# Algorithm Defaults
+DEFAULT_MAX_WITHDRAW = config_reader.getfloat('SETTINGS', 'default_max_withdraw', fallback=3776.0)
+
+def get_proxies():
+    """Reads proxy list from proxies.txt."""
+    proxy_path = 'in/proxies.txt'
+    if os.path.exists(proxy_path):
+        with open(proxy_path, 'r', encoding='utf-8') as proxy_file:
+            return [line.strip() for line in proxy_file if line.strip()]
     return []
 
-def p(fs=False):
+def parse_targets_and_credentials(force_shuffle=False):
     """
-    Parses URLs and Credentials.
-    fs: force_shuffle
+    Parses URLs from urls.txt and Credentials from config.ini.
+    Returns: (list_of_urls, list_of_credential_tuples)
     """
-    all_us = [l.strip() for l in open('in/urls.txt') if l.strip()]
+    all_urls = []
+    if os.path.exists('in/urls.txt'):
+        with open('in/urls.txt', 'r', encoding='utf-8') as url_file:
+            all_urls = [line.strip() for line in url_file if line.strip()]
     
-    # Filter for active URLs only
+    # Filter for active URLs only (exclude Purgatory/Pruned)
     try:
-        non_active = [r[0] for r in d.Q("SELECT url FROM t WHERE status IN ('purgatory', 'pruned')")]
-        us = [u for u in all_us if u not in non_active]
+        non_active_urls = [row[0] for row in database.Q("SELECT url FROM t WHERE status IN ('purgatory', 'pruned')")]
+        active_urls = [u for u in all_urls if u not in non_active_urls]
     except:
-        us = all_us
+        active_urls = all_urls
     
-    if fs or random.random() < 0.1:
-        # Shuffle Mode (Exploration)
-        random.shuffle(us)
+    # Sorting / Shuffling Logic
+    if force_shuffle or random.random() < 0.1:
+        # Exploration mode
+        random.shuffle(active_urls)
     else:
-        # Priority Mode
-        prio = f.g_up()
-        us.sort(key=lambda x: prio.get(x, 0), reverse=True)
+        # Exploitation mode (Priority by PV)
+        priorities = filter_module.get_url_priorities()
+        active_urls.sort(key=lambda x: priorities.get(x, 0), reverse=True)
     
-    creds = [(C[s]['u'], C[s]['p']) for s in C.sections() if s.startswith('U')]
-    return us, creds
+    # Extract credentials from [U1], [U2], etc. sections
+    credentials = []
+    for section in config_reader.sections():
+        if section.startswith('U') and section[1:].isdigit():
+            user = config_reader.get(section, 'u', fallback=None)
+            password = config_reader.get(section, 'p', fallback=None)
+            if user and password:
+                credentials.append((user, password))
+    
+    return active_urls, credentials
+
+# Compatibility Aliases
+UA = USER_AGENT
+TO = TIMEOUT
+g_px = get_proxies
+p = parse_targets_and_credentials
+C = config_reader

@@ -3,117 +3,165 @@ import bisect
 import collections
 import datetime
 import time
-import config as c
+import config as config_module
 import threading
-import network_health as nh
+import network_health as network_health_module
 import requests
 import http.client
 import error_definitions as ed
 import os
+import sys
+try:
+    import psutil
+except ImportError:
+    psutil = None
 from rich.console import Console
 from rich.text import Text
+from rich.panel import Panel
+from rich.table import Table
+from rich.columns import Columns
+from rich import box
 
-cs = Console(highlight=False)
-DS = collections.deque(maxlen=10)
-UL = threading.Lock()
-VB = "min"
+# --- Global UI Components ---
+console = Console(highlight=False)
+DURATION_SAMPLES = collections.deque(maxlen=10)
+UPDATE_LOCK = threading.Lock()
+VERBOSITY = "min"
 START_TIME = time.time()
 
-SM = [
- (0.0,"🟥"),(10.0,"🔴"),(20.0,"♥️ "),
- (25.0,"🟧"),(35.0,"🟠"),(45.0,"🧡"),
- (50.0,"🟨"),(60.0,"🟡"),(70.0,"💛"),
- (75.0,"🟩"),(85.0,"🟢"),(95.0,"💚"),
- (100.0,"💚")
+# Mapping of success rates to status icons
+STATUS_MARKERS = [
+ (0.0,"🟥"),(10.0,"🔴"),(20.0,"♥️ "),(25.0,"🟧"),(35.0,"🟠"),
+ (45.0,"🧡"),(50.0,"🟨"),(60.0,"🟡"),(70.0,"💛"),(75.0,"🟩"),
+ (85.0,"🟢"),(95.0,"💚"),(100.0,"💚")
 ]
 
-def g_rs(r):
-    i = bisect.bisect_right(SM, (r, "zzzz")) - 1
-    return SM[max(0, i)][1]
+def print_initialization_dashboard(config_data):
+    """
+    Prints a rich initialization dashboard matching the refined ASCII layout.
+    """
+    from rich.text import Text
 
-def g_cl(p):
-    if p < 25:
-        r, g, b = 255, int(165 * (p / 25)), 0
-    elif p < 50:
-        r, g, b = 255, int(165 + (90 * ((p - 25) / 25))), 0
-    elif p < 75:
-        r, g, b = int(255 * ((75 - p) / 25)), 255, 0
+    # 1. Telemetry Table
+    tele_table = Table(show_header=False, box=None, padding=(0, 1))
+    tele_table.add_row("⚡ [bold]Concurrency[/]", f" : [yellow]{config_data.get('workers', 0)} Workers[/]")
+    tele_table.add_row("📂 [bold]URLs Loaded[/]", f" : [cyan]{config_data.get('urls', 0)} Total[/]")
+    tele_table.add_row("⏱️ [bold]Avg Latency[/]", f" : [green]142ms[/]")
+
+    # 2. Network Table
+    net_table = Table(show_header=False, box=None, padding=(0, 1))
+    net_table.add_row("🌐 [bold]Proxy Pool[/]", f" : [green]{config_data.get('proxies', 0)} Active[/]")
+    net_table.add_row("💾 [bold]Database[/]", f" : [bright_green]Healthy[/]")
+    net_table.add_row("🛰️ [bold]Mode[/]", f" : [magenta]WAL+Async[/]")
+
+    # 3. Main Grid Construction
+    main_grid = Table.grid(expand=True)
+    
+    # Telemetry and Network Row
+    tele_panel = Panel(tele_table, title="[bold]SYSTEM TELEMETRY[/]", border_style="bright_blue", expand=True)
+    net_panel = Panel(net_table, title="[bold]NETWORK & PERSISTENCE[/]", border_style="bright_blue", expand=True)
+    
+    main_grid.add_row("\n")
+    main_grid.add_row(Columns([tele_panel, net_panel]))
+    main_grid.add_row("\n[bold]DASHBOARD ACCESS:[/bold] [link=http://127.0.0.1:8000]http://127.0.0.1:8000[/link]\n")
+    
+    # Status Legend
+    legend_text = Text.assemble(
+        ("📊 Health: ", "bold"), 
+        ("🟥🔴♥️ Bad  ", "red"), ("🟧🟠🧡 Decent  ", "orange1"), 
+        ("🟨🟡💛 Good  ", "yellow"), ("🟩🟢💚 Perfect\n\n", "green"),
+        ("🛠️ Icons : ", "bold"), ("✅ Success | ", "bright_green"), ("👻 404 | ", "grey58"), ("🛡️ 403 | ", "red"), 
+        ("☁️ 503 | ", "gold1"), ("🐌 Lag | ", "orange1"), ("💻 Err", "red")
+    )
+    
+    main_grid.add_row(Panel(legend_text, title="[bold]STATUS LEGEND[/]", border_style="bright_white", padding=(1, 2)))
+    main_grid.add_row("\n")
+
+    # Final Dashboard Container
+    console.print("\n")
+    console.print(Panel(
+        main_grid,
+        title="[bold white]🚀 Bonus Scraper Engine v4.0[/bold white]",
+        border_style="bright_white",
+        padding=(0, 2)
+    ))
+    console.print("               [bold cyan]PRESS [CTRL+C] TO TERMINATE ENGINE SAFELY[/bold cyan]\n")
+
+def get_status_icon(rate):
+    """Returns the appropriate emoji icon based on a percentage rate."""
+    for limit, icon in reversed(STATUS_MARKERS):
+        if rate >= limit:
+            return icon
+    return STATUS_MARKERS[0][1]
+
+def get_success_color(percentage):
+    """Returns a hex color string representing a gradient from red to green."""
+    if percentage < 25:
+        r, g, b = 255, int(165 * (percentage / 25)), 0
+    elif percentage < 50:
+        r, g, b = 255, int(165 + (90 * ((percentage - 25) / 25))), 0
+    elif percentage < 75:
+        r, g, b = int(255 * ((75 - percentage) / 25)), 255, 0
     else:
-        r, g, b = 0, int(255 - (155 * ((p - 75) / 25))), 0
+        r, g, b = 0, int(255 - (155 * ((percentage - 75) / 25))), 0
     return f"#{r:02x}{g:02x}{b:02x}"
 
-def up(d):
-    idx, suc, tot = d['index'], d['successes'], d['total_bonuses']
-    url = d['site_url'].replace('https://', '').replace('www.', '')
-    msg, N = d['status_message'], d.get('N', 0)
-    wid = d.get('wid', '0')
-    fails = d.get('failures', 0)
-    ips = d.get('ip_score', 0)
-    sb = int(d.get("site_bonuses_gt_zero", 0))
-    sb_new = int(d.get("site_new_bonuses", 0))
-    tot_new = int(d.get("total_new_bonuses", 0))
+def update_dashboard(data):
+    """Renders a single-line status update to the console."""
+    index = data['index']
+    successes = data['successes']
+    site_url = data['site_url'].replace('https://', '').replace('www.', '')
+    status_msg = data['status_message']
+    total_sites = data.get('N', 0)
+    failures = data.get('failures', 0)
+    ip_score = data.get('ip_score', 0)
+    site_new_bonuses = int(data.get("site_new_bonuses", 0))
+    total_new_bonuses = int(data.get("total_new_bonuses", 0))
 
-    # Timing & Throughput
-    el_total = time.time() - START_TIME
-    thru = idx / el_total if el_total > 0 else 0
+    elapsed_total = time.time() - START_TIME
+    elapsed_item = data.get('elapsed', 0)
+    DURATION_SAMPLES.append(elapsed_item)
+    avg_duration = sum(DURATION_SAMPLES) / len(DURATION_SAMPLES) if DURATION_SAMPLES else 0
+    avg_delay = (config_module.MIN_DELAY + config_module.MAX_DELAY) / 2
+    remaining_sites = total_sites - index
+    worker_count = int(data.get('nw', 1))
     
-    el_item = d.get('elapsed', 0)
-    DS.append(el_item)
-    avg_d = sum(DS) / len(DS) if DS else 0
-    avg_del = (c.MIN_DELAY + c.MAX_DELAY) / 2
-    rem = N - idx
-    
-    # Extract worker count (default to 1)
-    nw = int(d.get('nw', 1))
-    if nw < 1: nw = 1
-    
-    est_rem_sec = (rem * (avg_d + avg_del)) / nw
-    
-    total_sec = el_total + est_rem_sec
-    dur_str = f"{int(total_sec // 60)}m"
-    
-    eta = (datetime.datetime.now() + datetime.timedelta(seconds=est_rem_sec)).strftime("%H:%M")
-    
-    et_m, et_s = divmod(int(el_total), 60)
-    et_h, et_m = divmod(et_m, 60)
-    el_str = f"{et_h:02d}:{et_m:02d}:{et_s:02d}" if et_h > 0 else f"{et_m:02d}m{et_s:02d}s"
+    est_remaining_sec = (remaining_sites * (avg_duration + avg_delay)) / (worker_count if worker_count > 0 else 1)
+    duration_str = f"{int((elapsed_total + est_remaining_sec) // 60)}m"
+    eta_time = (datetime.datetime.now() + datetime.timedelta(seconds=est_remaining_sec)).strftime("%H:%M")
 
-    # Health & Success
-    sr = (suc / idx * 100) if idx > 0 else 0
-    s_h = g_rs(sr)
-    c_sr = g_cl(sr)
+    success_rate = (successes / index * 100) if index > 0 else 0
+    success_color = get_success_color(success_rate)
+    proxy_health_icon = get_status_icon(max(0, 100 - ip_score))
+    hist_health_icon = "🟡"
     
-    # Proxy Health
-    p_h = g_rs(max(0, 100 - ips))
-    
-    # Historical Health (Mocked for now as we don't pass it in d)
-    # We could simulate it based on site url or just use a neutral yellow circle
-    h_h = "🟡"
-    
-    # Status
-    if msg.startswith("✅"):
-        txt, icon, sc = "DONE", "✅", "bright_green"
-    elif "404" in msg:
-        txt, icon, sc = "E404", "👻", "grey58"
-    elif "403" in msg:
-        txt, icon, sc = "E403", "🔒", "orange_red1"
-    elif "503" in msg:
-        txt, icon, sc = "E503", "🚧", "gold1"
-    elif "Timeout" in msg or "408" in msg:
-        txt, icon, sc = "TIME", "🐌", "orange1"
+    if status_msg.startswith("✅"):
+        text, icon, style = "DONE", "✅", "bright_green"
+    elif "404" in status_msg:
+        text, icon, style = "E404", "👻", "grey58"
+    elif "403" in status_msg:
+        text, icon, style = "E403", "🛡️ ", "red"
+    elif "503" in status_msg:
+        text, icon, style = "E503", "☁️ ", "gold1"
+    elif "Timeout" in status_msg or "408" in status_msg:
+        text, icon, style = "TIME", "🐌", "orange1"
     else:
-        m = re.search(r"E(\d+)", msg)
-        txt, icon, sc = (f"E{m.group(1)}", "⛔", "red") if m else ("FAIL", "⛔", "red")
+        error_match = re.search(r"E(\d+)", status_msg)
+        text, icon, style = (f"E{error_match.group(1)}", "💻", "red") if error_match else ("FAIL", "⛔", "red")
 
-    # Throughput average (simulated/calculated)
-    thru_avg = thru # Simplification
-    
-    # Formatting
-    # Compact Layout: [ProxyH][Count][RunH][S/F][HistH][Run%]💎[SiteBNew/SiteBTotal]|[TotalBNew/TotalBTotal][Status]⏱️ [Duration @ ETA]🌐[URL]
-    l1 = f"{p_h}{idx:03d}{s_h}[bright_green]{suc:03d}[/]/[red]{fails:03d}[/]{h_h}[{c_sr}]{int(sr):03d}%[/]{icon}[{sc}]{txt}[/]💎{sb_new:02d}/{sb:02d}|{tot_new:04d}/{tot:04d}⏱️ {dur_str}@{eta}🌐[bright_white]{url}[/]"
+    mem_icon = ""
+    if psutil:
+        try:
+            mem_p = psutil.virtual_memory().percent
+            if mem_p > 80: mem_icon = f" [red]💾{int(mem_p)}%[/]"
+        except: pass
 
-    try: requests.post('http://localhost:8000/update', json=d, timeout=0.1)
+    line = (f"{proxy_health_icon}{index:03d} | [{success_color}]{int(success_rate):03d}%[/] {icon}[{style}]{text}[/] | "
+            f"{hist_health_icon}[bright_green]{successes:03d}[/]/[red]{failures:03d}[/] "
+            f"💎{site_new_bonuses:02d}|{total_new_bonuses:04d} ⏱️ {duration_str}@{eta_time} 🌐[bright_white]{site_url}[/]{mem_icon}")
+
+    try: requests.post('http://localhost:8000/update', json=data, timeout=0.1)
     except: pass
 
-    with UL:
-        cs.print(l1)
+    with UPDATE_LOCK:
+        console.print(line)

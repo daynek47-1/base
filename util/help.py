@@ -37,66 +37,65 @@ def show_help(verbose=False):
     else:
         # --- VERBOSE MANUAL ---
         man_text = """
-# NAME
-    **main.py** - The core execution engine for the Bonus Scraper.
+[bold cyan]NAME[/bold cyan]
+    [bold green]main.py[/bold green] - The core execution engine for the Bonus Scraper.
 
-# SYNOPSIS
-    python main.py [**-v** *level*] [**-r**] [**-s**]
+[bold cyan]SYNOPSIS[/bold cyan]
+    python main.py [[bold yellow]-v[/bold yellow] [italic]level[/italic]] [[bold yellow]-r[/bold yellow]] [[bold yellow]-s[/bold yellow]]
 
-# DESCRIPTION
+[bold cyan]DESCRIPTION[/bold cyan]
     This script coordinates the scraping process. It manages a thread pool of workers
     to fetch data from casino APIs, processes the responses, calculates perceived
     values (PV), and updates the local SQLite database.
 
     It supports parallel execution using a mix of local IP and proxy servers (if configured).
 
-# OPTIONS
+[bold cyan]OPTIONS[/bold cyan]
 
-    **-h**, **--help**
+    [bold green]-h[/bold green], [bold green]--help[/bold green]
         Display the basic help summary and exit.
 
-    **--manual**
+    [bold green]--manual[/bold green]
         Display this detailed manual page.
 
-    **-v**, **--verbose** [*level*]
+    [bold green]-v[/bold green], [bold green]--verbose[/bold green] [[italic]level[/italic]]
         Control the amount of information printed to the console during runtime.
         
-        *   **min** (Default)
+        *   [yellow]min[/yellow] (Default)
             Minimal output. Displays a compact status line for each processed site.
-            Errors are shown as short codes (e.g., E101).
+            Errors are shown as short codes (e.g., [red]E101[/red]).
             
-        *   **med**
+        *   [yellow]med[/yellow]
             Medium output. Error codes are accompanied by brief descriptions.
             
-        *   **max**
+        *   [yellow]max[/yellow]
             Maximum output. Prints full stack traces for unhandled exceptions
             and detailed debug information.
 
-    **-r**, **--raw**
+    [bold green]-r[/bold green], [bold green]--raw[/bold green]
         Enable "Raw Mode". When set, the full JSON response received from the
-        target API is saved to the `data/raw_responses/` directory.
+        target API is saved to the [underline]data/raw_responses/[/underline] directory.
         
         Files are named with the timestamp and domain:
-        `YYYYMMDD_HHMMSS_domain_com.json`
+        [dim]YYYYMMDD_HHMMSS_domain_com.json[/dim]
         
         Use this for debugging parsing issues or auditing API changes.
 
-    **-s**, **--shuffle**
+    [bold green]-s[/bold green], [bold green]--shuffle[/bold green]
         Force "Shuffle Mode". Normally, the scraper prioritizes sites based on
         their historical value (PV). This flag forces the task list to be
         randomized, ensuring that lower-priority or "cold" sites are checked.
 
-# ENVIRONMENT
-    The scraper relies on `in/config.ini` for settings (delays, credentials)
-    and `in/proxies.txt` for proxy configuration.
+[bold cyan]ENVIRONMENT[/bold cyan]
+    The scraper relies on [bold]in/config.ini[/bold] for settings (delays, credentials)
+    and [bold]in/proxies.txt[/bold] for proxy configuration.
 
-# EXIT STATUS
-    Returns 0 on successful execution (even if individual sites fail).
+[bold cyan]EXIT STATUS[/bold cyan]
+    Returns [green]0[/green] on successful execution (even if individual sites fail).
     Returns non-zero on fatal initialization errors.
 
-# SEE ALSO
-    `util/search.py`, `util/discover.py`
-        "
+[bold cyan]SEE ALSO[/bold cyan]
+    [italic]util/search.py[/italic], [italic]util/discover.py[/italic]
+        """
         
-        md = Markdown(man_text)
-        c.print(md)
+        c.print(man_text)

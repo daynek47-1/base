@@ -21,3 +21,6 @@ data/tmp_*.csv
 in/urls.txt
 in/proxies.txt
 in/config.ini
+conductor/
+dev/
+util/gep/

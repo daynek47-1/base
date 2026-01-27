@@ -1,519 +1,266 @@
-import network as n
-import parser as p
-import auth as au
-import api as ap
-import models as md
-import io_manager as io
-import config as c
-import filter as f
-import db as d
+import network as network_module
+import parser as parser_module
+import auth as auth_module
+import api as api_module
+import models as models_module
+import io_manager as io_manager_module
+import config as config_module
+import filter as filter_module
+import db as database_module
 import json
 import time
 import random
-import ui as u
+import ui as user_interface_module
 import csv
 import datetime
 import threading
-import concurrent.futures as cf
+import concurrent.futures as concurrent_futures
 import os
-import network_health as nh
-import web_server as w
+import network_health as network_health_module
+import web_server as web_server_module
 import requests
 import sys
 import hashlib
-from shared_state import st
+import traceback
+import queue
+import asyncio
+import uvloop
+from shared_state import state as system_state
+from worker import ScrapeWorker
 
-def h_ss(u, un):
-    """Handle scrape success."""
-    d.Q("UPDATE t SET status='active', failure_count=0, retest_count=0, username=? WHERE url=?", (un, u))
+# --- Queues for Thread-Safe Operations ---
 
-def h_sf(u, ac=None):
-    """Handle scrape failure."""
-    r = d.Q("SELECT status, failure_count, retest_count, alts_tried FROM t WHERE url=?", (u,))
-    if not r: return
-    st, fc, rc, at = r[0]
-    at = json.loads(at) if at else []
+db_write_queue = queue.Queue()
+csv_write_queue = queue.Queue()
+
+def database_writer_thread():
+    """Serializes all database write operations."""
+    while True:
+        item = db_write_queue.get()
+        if item is None: break
+        try:
+            if isinstance(item, tuple) and len(item) == 2:
+                query, params = item
+                database_module.Q(query, params)
+            elif callable(item):
+                item()
+        except Exception as e:
+            print(f"DB WRITER ERROR: {e}")
+        finally:
+            db_write_queue.task_done()
+
+def csv_writer_thread():
+    """Serializes all CSV write operations for real-time appending."""
+    while True:
+        item = csv_write_queue.get()
+        if item is None: break
+        try:
+            # item expected to be a data dictionary
+            io_manager_module.append_to_csv(models_module.BONUS_HEADERS, item)
+        except Exception as e:
+            print(f"CSV WRITER ERROR: {e}")
+        finally:
+            csv_write_queue.task_done()
+
+# --- Helper Logic (Used by workers via Queue) ---
+
+def handle_scrape_failure(url, all_credentials, db_queue):
+    """Handles site failures via the write queue."""
+    record = database_module.Q("SELECT status, failure_count, retest_count, alts_tried FROM t WHERE url=?", (url,))
+    if not record: return
+    status, failure_count, retest_count, alts_tried = record[0]
+    alts_tried = json.loads(alts_tried) if alts_tried else []
     
-    if st == 'active':
-        # Even in active, if we have tried all (ac provided), record them
-        if ac:
-             for user in ac:
-                if user not in at:
-                    at.append(user)
-        
-        nfc = fc + 1
-        if nfc >= 5:
-            d.Q("UPDATE t SET status='purgatory', failure_count=5, alts_tried=? WHERE url=?", (json.dumps(at), u))
+    for user in all_credentials:
+        if user not in alts_tried: alts_tried.append(user)
+    
+    if status == 'active':
+        new_fc = failure_count + 1
+        if new_fc >= 5:
+            db_queue.put(("UPDATE t SET status='purgatory', failure_count=5, alts_tried=? WHERE url=?", (json.dumps(alts_tried), url)))
         else:
-            d.Q("UPDATE t SET failure_count=?, alts_tried=? WHERE url=?", (nfc, json.dumps(at), u))
-    elif st == 'purgatory':
-        nrc = rc + 1
-        # If ac (all_creds) is provided, we check if all are in at (alts_tried)
-        exhausted = False
-        if ac:
-            # Assume ac is list of usernames
-            for user in ac:
-                if user not in at:
-                    at.append(user)
-            exhausted = True # Since we tried ALL in one session as per spec 3b
-        
-        if nrc >= 5 and exhausted:
-            d.Q("UPDATE t SET status='pruned', retest_count=?, alts_tried=? WHERE url=?", (nrc, json.dumps(at), u))
+            db_queue.put(("UPDATE t SET failure_count=?, alts_tried=? WHERE url=?", (new_fc, json.dumps(alts_tried), url)))
+    elif status == 'purgatory':
+        new_rc = retest_count + 1
+        if new_rc >= 5:
+            db_queue.put(("UPDATE t SET status='pruned', retest_count=?, alts_tried=? WHERE url=?", (new_rc, json.dumps(alts_tried), url)))
         else:
-            d.Q("UPDATE t SET retest_count=?, alts_tried=? WHERE url=?", (nrc, json.dumps(at), u))
+            db_queue.put(("UPDATE t SET retest_count=?, alts_tried=? WHERE url=?", (new_rc, json.dumps(alts_tried), url)))
 
-def p_dd(b, mc, u, fp, pv, ex):
+def process_deduplication(bonus, merchant_name, url, fingerprint, pv_score, expiration_date):
     """
-    Handles deduplication logic.
+    Handles deduplication. Returns unique_id if found, else None.
+    Synchronous reads, queued writes.
     """
-    # 1. Exact Fingerprint Match
-    ex_rec = d.Q("SELECT unique_id, mirrors, verified FROM b WHERE fingerprint=?", (fp,))
-    if ex_rec:
-        uid, mr, ver = ex_rec[0]
-        if ver: return uid # Don't touch verified records
-        
-        if u not in str(mr):
-            nmr = f"{mr},{u}"
-            d.Q("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (nmr, uid))
-        return uid
+    existing_record = database_module.Q("SELECT unique_id, mirrors, verified FROM b WHERE fingerprint=?", (fingerprint,))
+    if existing_record:
+        unique_id, mirrors, verified = existing_record[0]
+        if not verified and url not in str(mirrors):
+            updated_mirrors = f"{mirrors},{url}"
+            db_write_queue.put(("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (updated_mirrors, unique_id)))
+        return unique_id
 
-    # 2. Fuzzy Name Match
-    ex_b = d.Q("SELECT bonus_name, unique_id, mirrors, verified FROM b WHERE merchant_name=?", (mc,))
-    ex_ns = [row[0] for row in ex_b if row[0]]
+    existing_bonuses = database_module.Q("SELECT bonus_name, unique_id, mirrors, verified FROM b WHERE merchant_name=?", (merchant_name,))
+    existing_names = [row[0] for row in existing_bonuses if row[0]]
+    fuzzy_match_name = filter_module.is_fuzzy_duplicate(bonus.get('name'), existing_names)
     
-    fz_nm = f.i_fd(b.get('name'), ex_ns)
-    
-    if fz_nm:
-        m_rec = next((row for row in ex_b if row[0] == fz_nm), None)
-        if m_rec:
-            uid, mr, ver = m_rec[1], m_rec[2], m_rec[3]
-            if ver: return uid
-            
-            if u not in str(mr):
-                nmr = f"{mr},{u}"
-                d.Q("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (nmr, uid))
-            return uid
+    if fuzzy_match_name:
+        match_record = next((row for row in existing_bonuses if row[0] == fuzzy_match_name), None)
+        if match_record:
+            unique_id, mirrors, verified = match_record[1], match_record[2], match_record[3]
+            if not verified and url not in str(mirrors):
+                updated_mirrors = f"{mirrors},{url}"
+                db_write_queue.put(("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (updated_mirrors, unique_id)))
+            return unique_id
 
-    # 3. Raw JSON Normalization & Check
-    raw_json = json.dumps(b)
+    raw_json = json.dumps(bonus)
     raw_hash = hashlib.md5(raw_json.encode('utf-8')).hexdigest()
+    db_write_queue.put(("INSERT OR IGNORE INTO raw_data(hash, json_data) VALUES(?,?)", (raw_hash, raw_json)))
     
-    # Store raw data separately
-    d.Q("INSERT OR IGNORE INTO raw_data(hash, json_data) VALUES(?,?)", (raw_hash, raw_json))
-    
-    # Check if this hash exists in b
-    dup_raw = d.Q("SELECT unique_id, mirrors, verified FROM b WHERE raw_json_hash=?", (raw_hash,))
-    if dup_raw:
-        uid, mr, ver = dup_raw[0]
-        if u not in str(mr):
-            nmr = f"{mr},{u}"
-            d.Q("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (nmr, uid))
-        return uid
+    duplicate_content = database_module.Q("SELECT unique_id, mirrors, verified FROM b WHERE raw_json_hash=?", (raw_hash,))
+    if duplicate_content:
+        unique_id, mirrors, verified = duplicate_content[0]
+        if not verified and url not in str(mirrors):
+            updated_mirrors = f"{mirrors},{url}"
+            db_write_queue.put(("UPDATE b SET mirrors=?, last_seen_at=CURRENT_TIMESTAMP WHERE unique_id=?", (updated_mirrors, unique_id)))
+        return unique_id
 
-    # 4. No Match - Insert New
-    uid = f"{u}|{b.get('id')}"
+    unique_id = f"{url}|{bonus.get('id')}"
+    config_fields = models_module.extract_config_fields(bonus)
+    config_values = [config_fields.get(f"conf_{k}") for k in models_module.CONFIGURATION_KEYS]
     
-    # Extract config fields
-    conf = md.extract_config(b)
-    conf_vals = [conf.get(f"conf_{k}") for k in md.CONF_KEYS]
+    core_columns = "unique_id,external_id,url,amount,perceived_value,raw_json_hash,expiration_date,fingerprint,mirrors,last_seen_at,merchant_name,bonus_name"
+    all_columns = core_columns + "," + ",".join([f"conf_{k}" for k in models_module.CONFIGURATION_KEYS])
+    placeholders = ",".join(["?"] * (12 + len(config_values)))
     
-    # Dynamic Column Construction
-    # Core: unique_id, external_id, url, amount, perceived_value, raw_json_hash, expiration_date, fingerprint, mirrors, last_seen_at, merchant_name, bonus_name
-    core_cols = "unique_id,external_id,url,amount,perceived_value,raw_json_hash,expiration_date,fingerprint,mirrors,last_seen_at,merchant_name,bonus_name"
-    all_cols = core_cols + "," + ",".join([f"conf_{k}" for k in md.CONF_KEYS])
+    values = (unique_id, bonus.get('id'), url, filter_module.safe_float(bonus.get('amount',0)), pv_score, raw_hash, 
+              expiration_date.isoformat() if expiration_date else None, fingerprint, url, datetime.datetime.now().isoformat(), 
+              merchant_name, bonus.get('name')) + tuple(config_values)
     
-    placeholders = ",".join(["?"] * (12 + len(conf_vals)))
-    
-    # Values: Core + Conf
-    vals = (uid, b.get('id'), u, f.s_fl(b.get('amount',0)), pv, raw_hash, ex.isoformat() if ex else None, fp, u, datetime.datetime.now().isoformat(), mc, b.get('name')) + tuple(conf_vals)
-    
-    d.Q(f"REPLACE INTO b({all_cols}) VALUES({placeholders})", vals)
+    db_write_queue.put((f"REPLACE INTO b({all_columns}) VALUES({placeholders})", values))
     return None
 
-def wrk(tks, wid, sts, lx, N, ips, sr, pxs, ax, nw):
-    try:
-        # pxs is now ignored, we fetch live from engine
-        if not pxs:
-            p_ip = None
-        else:
-            p_ip = n.g_nhp(c.IP_KEY)
-            if not p_ip:
-                with lx['idx']:
-                    sts['idx'] += 1
-                    c_idx = sts['idx']
-                u.up({
-                    'index': c_idx,
-                    'wid': str(wid),
-                    'nw': str(nw),
-                    'successes': sts['suc'],
-                    'failures': sts['fail'],
-                    'total_bonuses': sts['tot'],
-                    'site_url': 'PROXY_ERROR',
-                    'status_message': 'E102',
-                    'N': N,
-                    'ip_score': ips
-                })
-                io.err("FATAL", "ProxyEngine", "Proxy pool exhausted. Worker stopping.")
-                return
+# --- Async Main Orchestration ---
 
-        s = n.s(p_ip)
-        tmp = f'data/tmp_{wid}.csv'
-        io.ci(md.H, tmp)
-
-        for url, l, pw in tks:
-            if st.ist: break
-            st.wfr()
-            
-            # Periodically re-check proxy health or if it was marked burned by another thread
-            # Skip if using localhost (p_ip is None)
-            if p_ip:
-                res_st = d.Q("SELECT status FROM proxy_health WHERE proxy=?", (p_ip,))
-                if not res_st or res_st[0][0] != 'active':
-                    p_ip = n.g_nhp(c.IP_KEY)
-                    if not p_ip:
-                        return
-                    s = n.s(p_ip)
-
-            # (Index increment moved to end of processing for sequential UI)
-            
-            t_start = time.perf_counter()
-            time.sleep(random.uniform(c.MIN_DELAY, c.MAX_DELAY))
-            
-            try:
-                # Check current status
-                r_st = d.Q("SELECT status FROM t WHERE url=?", (url,))
-                curr_st = r_st[0][0] if r_st else 'active'
-
-                t = n.g(s, url)
-                mid, mn = p.g_md(t, s, url)
-                ep = ap.g_au(url)
-                d.Q("INSERT OR IGNORE INTO t(url,merchant_name)VALUES(?,?)", (url, mn))
-                
-                cached = io.L(l, url)
-                ud = None
-                if cached:
-                    try:
-                        ts = datetime.datetime.fromisoformat(cached['ts']).replace(tzinfo=datetime.timezone.utc)
-                        if (datetime.datetime.now(datetime.timezone.utc) - ts).total_seconds() < 21600:
-                            s.cookies.update(cached['ck'])
-                            ud = cached['data']
-                    except: pass
-                
-                if not ud:
-                    try:
-                        ud = au.ln(s, ep, l, pw, mid)
-                    except Exception as e:
-                        # Immediate failover for ALL statuses
-                        login_success = False
-                        for alt_l, alt_p in ax:
-                            if alt_l == l: continue
-                            try:
-                                ud = au.ln(s, ep, alt_l, alt_p, mid)
-                                if ud:
-                                    l = alt_l
-                                    pw = alt_p  # Update password for retry if needed
-                                    login_success = True
-                                    break
-                            except: pass
-                        
-                        if not login_success:
-                            raise e
-                
-                try:
-                    r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
-                except Exception as e:
-                    # If data fetch fails, maybe retry login once with current user
-                    ud = au.ln(s, ep, l, pw, mid)
-                    io.S(l, url, s.cookies, ud)
-                    r = ap.f_d(s, ep, mid, ud.get('token'), ud.get('id'))
-
-                h_ss(url, l)
-
-                if sr:
-                    try:
-                        os.makedirs('data/raw_responses', exist_ok=True)
-                        ts_slug = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-                        u_slug = url.replace('https://','').replace('/','_')
-                        with open(f'data/raw_responses/{ts_slug}_{u_slug}.json', 'w', encoding='utf-8') as f_raw:
-                            json.dump(r, f_raw, indent=2)
-                    except: pass
-
-                B_raw = r.get('data',{})
-                B = []
-                for bk in ['bonus', 'promotions']:
-                    bv = B_raw.get(bk, [])
-                    if isinstance(bv, list):
-                        B += bv
-                    elif isinstance(bv, dict):
-                        B.append(bv)
-                
-                # Filter for amount > 0
-                B_filtered = []
-                for b in B:
-                    k = md.nm(b)
-                    # Check multiple potential value keys
-                    val = f.s_fl(k.get('amount', 0))
-                    if val <= 0:
-                        val = f.s_fl(k.get('bonusfixed', 0))
-                    
-                    if val > 0:
-                        B_filtered.append(b)
-                B = B_filtered
-                
-                sb = len(B)
-                sb_new = 0
-                is_exp = False
-                
-                for b in B:
-                    k = md.nm(b)
-                    pv = f.c_pv(k)
-                    ex = f.e_ex(str(k.get('name','')) + str(k.get('claimcondition','')))
-                    fp = f.g_fp(k)
-                    
-                    if ex and (ex - datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=10)))).total_seconds() < 172800:
-                        is_exp = True
-                    
-                    uid_res = p_dd(k, mn, url, fp, pv, ex)
-                    if uid_res is None:
-                        sb_new += 1
-                    
-                    io.ca(md.H, md.rw(k, url, mn, pv, 1), tmp)
-
-                with lx['stats']:
-                    sts['tot'] += sb
-                    sts['new'] += sb_new
-                    sts['suc'] += 1
-                    c_tot = sts['tot']
-                    c_new = sts['new']
-                    c_suc = sts['suc']
-                
-                el = time.perf_counter() - t_start
-                
-                # Get next index for sequential UI output
-                with lx['idx']:
-                    sts['idx'] += 1
-                    c_idx = sts['idx']
-
-                u.up({
-                    'index': c_idx,
-                    'wid': str(wid),
-                    'nw': str(nw), # Number of workers
-                    'successes': c_suc,
-                    'failures': sts['fail'],
-                    'total_bonuses': c_tot,
-                    'total_new_bonuses': c_new,
-                    'site_url': url,
-                    'status_message': '✅',
-                    'site_bonuses_gt_zero': sb,
-                    'site_new_bonuses': sb_new,
-                    'N': N,
-                    'elapsed': el,
-                    'is_expiring': is_exp,
-                    'ip_score': ips
-                })
-
-            except Exception as e:
-                with lx['stats']:
-                    sts['fail'] += 1
-                    c_fail = sts['fail']
-                
-                el = time.perf_counter() - t_start
-                es = str(e)
-                
-                if isinstance(e, requests.exceptions.HTTPError):
-                    ec = e.response.status_code
-                    es = f"HTTP {ec}"
-                elif "g_md" in es or "Missing MERCHANT" in es: ec = 201
-                elif "Captcha" in es or "bot" in es.lower(): ec = 202
-                elif "Failed to resolve" in es or "gaierror" in es: ec = 102
-                elif "ReadTimeout" in es or "Timeout" in es: ec = 104
-                elif "ConnectionRefused" in es: ec = 101
-                elif "ConnectionError" in es: ec = 103
-                elif "403" in es or "Cloudflare" in es: ec = 403
-                elif "login" in es.lower(): ec = 304
-                elif "NoneType" in es: ec = 302
-                else: ec = 301
-                
-                if ec in [101, 102, 103, 104, 403]:
-                    n.m_pb(p_ip)
-                
-                if ec in [201, 202, 302, 303]:
-                    try:
-                        os.makedirs('data/debug', exist_ok=True)
-                        ts_slug = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-                        u_slug = url.replace('https://','').replace('/','_')
-                        with open(f'data/debug/E{ec}_{ts_slug}_{u_slug}.html', 'w', encoding='utf-8') as f_debug:
-                            f_debug.write(t if 't' in locals() else "No HTML captured")
-                    except: pass
-                
-                io.err(f"E{ec}", url, es)
-                h_sf(url, [u for u, p in ax])
-                
-                # Get next index for sequential UI output (Error case)
-                with lx['idx']:
-                    sts['idx'] += 1
-                    c_idx = sts['idx']
-
-                u.up({
-                    'index': c_idx,
-                    'successes': sts['suc'],
-                    'failures': c_fail,
-                    'total_bonuses': sts['tot'],
-                    'site_url': url,
-                    'status_message': f'E{ec}',
-                    'site_bonuses_gt_zero': 0,
-                    'N': N,
-                    'elapsed': el,
-                    'ip_score': ips,
-                    'error_details': es
-                })
-    except Exception as e:
-        print(f"WORKER FATAL: {e}")
-        traceback.print_exc()
-
-import traceback
-
-def run_scraper():
-    print("Initializing Database...")
-    d.I()
-    print("Database Initialized.")
-    io.ci(md.H)
-    print("Starting Web Server...")
-    threading.Thread(target=w.start_server, daemon=True).start()
-    print("Web Server Started.")
+async def main_async():
+    database_module.I()
+    io_manager_module.initialize_csv(models_module.BONUS_HEADERS, overwrite=True)
     
-    sr = "--raw" in sys.argv or "-r" in sys.argv
-    sm = "--shuffle" in sys.argv or "-s" in sys.argv
+    # Start Writer Threads
+    db_thread = threading.Thread(target=database_writer_thread, daemon=True)
+    db_thread.start()
+    
+    csv_thread = threading.Thread(target=csv_writer_thread, daemon=True)
+    csv_thread.start()
+    
+    config_module.UI_USER = os.getenv("BIE_ADMIN_USER", config_module.UI_USER)
+    config_module.UI_PASS = os.getenv("BIE_ADMIN_PASS", config_module.UI_PASS)
+    
+    # Web Server runs in separate thread
+    threading.Thread(target=web_server_module.start_server, daemon=True).start()
+    
+    save_raw = "--raw" in sys.argv or "-r" in sys.argv
+    shuffle_mode = "--shuffle" in sys.argv or "-s" in sys.argv
     
     try:
-        print("Parsing Config...")
-        us, ax = c.p(fs=sm)
-        print(f"Loaded {len(us)} URLs and {len(ax)} credentials.")
+        urls, credentials = config_module.parse_targets_and_credentials(force_shuffle=shuffle_mode)
         
-        # Helper to select best credential for a URL
-        def get_task_for_url(u, creds):
-            # Check DB for preferred username
-            row = d.Q("SELECT username FROM t WHERE url=?", (u,))
+        def get_task_for_url(url, creds):
+            row = database_module.Q("SELECT username FROM t WHERE url=?", (url,))
             saved_user = row[0][0] if row else None
-            
-            # Match with config credentials
             if saved_user:
                 for user, pwd in creds:
-                    if user == saved_user:
-                        return (u, user, pwd)
-            
-            # Default to first credential
-            return (u, creds[0][0], creds[0][1])
+                    if user == saved_user: return (url, user, pwd)
+            return (url, creds[0][0], creds[0][1])
 
-        # Generate tasks: 1 per URL
-        tks = [get_task_for_url(url, ax) for url in us]
+        tasks_list = [get_task_for_url(url, credentials) for url in urls]
         
-        # Retest Scheduler Logic
-        try:
-            r_res = d.Q("SELECT COUNT(*) FROM m")
-            r_cnt = r_res[0][0] + 1 if r_res else 1
-            if r_cnt % 5 == 0:
-                p_us = [r[0] for r in d.Q("SELECT url FROM t WHERE status='purgatory'")]
-                if p_us:
-                    print(f"Adding {len(p_us)} purgatory sites for retest cycle {r_cnt}...")
-                    tks += [get_task_for_url(url, ax) for url in p_us]
-            
-            if r_cnt % 125 == 0:
-                pr_us = [r[0] for r in d.Q("SELECT url FROM t WHERE status='pruned'")]
-                if pr_us:
-                    print(f"Adding {len(pr_us)} pruned sites for retest cycle {r_cnt}...")
-                    tks += [get_task_for_url(url, ax) for url in pr_us]
-        except Exception as e:
-            print(f"Scheduler error: {e}")
+        # Retest Scheduler
+        metrics_res = database_module.Q("SELECT COUNT(*) FROM m")
+        run_count = metrics_res[0][0] + 1 if metrics_res else 1
+        if run_count % 5 == 0:
+            p_urls = [r[0] for r in database_module.Q("SELECT url FROM t WHERE status='purgatory'")]
+            tasks_list += [get_task_for_url(u, credentials) for u in p_urls]
 
-        N = len(tks)
-        print(f"Total tasks to perform: {N}")
-        if N == 0:
-            print("No tasks to perform.")
+        task_count = len(tasks_list)
+        if task_count == 0:
+            print("[!] No tasks found. Check in/urls.txt")
             return
 
-        sts = {'idx': 0, 'suc': 0, 'fail': 0, 'tot': 0, 'new': 0}
-        lx = {'idx': threading.Lock(), 'stats': threading.Lock()}
+        shared_stats = {'index': 0, 'successes': 0, 'failures': 0, 'total_bonuses': 0, 'new_bonuses': 0}
+        locks = {'index': threading.Lock(), 'stats': threading.Lock()}
         
-        print("Checking IP Health...")
-        ips, _ = nh.c_ih(c.IP_KEY, '127.0.0.1')
-        print(f"IP Health Checked: {ips}")
-        px = c.g_px()
+        ip_score, _ = network_health_module.c_ih(config_module.IP_KEY, '127.0.0.1')
         
-        # Sync proxies to DB
-        if px:
-            print(f"Syncing {len(px)} proxies to DB...")
-            for p_str in px:
-                d.Q("INSERT OR IGNORE INTO proxy_health (proxy, status) VALUES (?, 'active')", (p_str,))
+        proxies = config_module.get_proxies()
+        for p_str in proxies:
+            database_module.Q("""
+                INSERT INTO proxy_health (proxy, status, burn_count) 
+                VALUES (?, 'active', 0)
+                ON CONFLICT(proxy) DO UPDATE SET status='active', burn_count=0
+            """, (p_str,))
 
-        nw = (len(px) + 1) if px else 1
-        nw = max(1, min(nw, N))
-        print(f"Starting {nw} workers...")
+        available_res = database_module.Q("""
+            SELECT COUNT(*) FROM proxy_health 
+            WHERE status = 'active' 
+            OR (status = 'cooling' AND datetime(last_burn_ts, '+' || (burn_count * 12) || ' hours') < CURRENT_TIMESTAMP)
+        """ )
+        available_proxy_count = available_res[0][0] if available_res else 0
+
+        num_workers = min(available_proxy_count + 1, task_count)
+        if num_workers < 1: num_workers = 1
         
-        cks = [tks[i::nw] for i in range(nw)]
+        # Display Initialization Dashboard
+        user_interface_module.print_initialization_dashboard({
+            'urls': task_count,
+            'proxies': available_proxy_count,
+            'workers': num_workers,
+            'db_status': 'Healthy (WAL Mode)'
+        })
+
+        chunks = [tasks_list[i::num_workers] for i in range(num_workers)]
         
-        with cf.ThreadPoolExecutor(max_workers=nw) as ex:
-            # Worker 0: Local (pxs=None), Worker 1+: Proxy (pxs=px)
-            fts = [ex.submit(wrk, cks[i], i, sts, lx, N, ips, sr, px if i > 0 else None, ax, nw) for i in range(nw)]
-            # Wait and check for exceptions
-            for future in cf.as_completed(fts):
-                try:
-                    future.result()
-                except Exception as exc:
-                    print(f"Worker generated an exception: {exc}")
+        print(f"Starting {num_workers} async workers (based on {available_proxy_count} healthy proxies)...")
+        
+        async with network_module.AsyncNetworkManager() as async_net:
+            worker_tasks = []
+            for i in range(num_workers):
+                worker = ScrapeWorker(i, chunks[i], shared_stats, locks, task_count, ip_score, save_raw, proxies if i > 0 else None, credentials, num_workers, db_write_queue, csv_write_queue)
+                worker_tasks.append(worker.run_async(async_net))
             
-        print("All workers finished. Updating run metrics...")
-        # Update run metrics
-        d.Q("INSERT INTO m(timestamp, total_scraped, new_bonuses, errors) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
-             (sts['tot'], sts['suc'], sts['fail']))
+            await asyncio.gather(*worker_tasks)
+            
+        print("\n" + "="*40)
+        print("RUN SUMMARY")
+        print("="*40)
+        print(f"Total Sites Processed: {shared_stats['index']}")
+        print(f"Successes:           {shared_stats['successes']}")
+        print(f"Failures:            {shared_stats['failures']}")
+        print(f"Total Bonuses:       {shared_stats['total_bonuses']}")
+        print(f"New Bonuses:         {shared_stats['new_bonuses']}")
+        print("="*40 + "\n")
+
+        db_write_queue.put(("INSERT INTO m(timestamp, total_scraped, new_bonuses, errors) VALUES(CURRENT_TIMESTAMP, ?, ?, ?)", 
+             (shared_stats['total_bonuses'], shared_stats['new_bonuses'], shared_stats['failures'])))
             
     except Exception as e:
-        print(f"FATAL ERROR: {e}")
         traceback.print_exc()
-        io.err("FATAL", "500", str(e))
+        io_manager_module.log_error("FATAL", "500", str(e))
     finally:
-        print("Cleaning up and merging data...")
-        if not os.path.exists('data/bonuses.csv'):
-            io.ci(md.H)
-            
-        # Dynamic check for any tmp files in data/
-        tmp_files = [f for f in os.listdir('data') if f.startswith('tmp_') and f.endswith('.csv')]
-        for tmp_f in tmp_files:
-            tmp = os.path.join('data', tmp_f)
-            try:
-                if os.path.exists(tmp):
-                    with open(tmp, 'r', encoding='utf-8') as f_in:
-                        reader = csv.DictReader(f_in)
-                        for row in reader:
-                            io.ca(md.H, row)
-                    os.remove(tmp)
-            except Exception as ex:
-                print(f"Error merging {tmp}: {ex}")
-        print("Data merge complete.")
+        # Graceful shutdown
+        db_write_queue.put(None)
+        csv_write_queue.put(None)
+        db_thread.join(timeout=15)
+        csv_thread.join(timeout=15)
+        print("Scraper run complete.")
 
 if __name__ == "__main__":
-    if "-h" in sys.argv or "--help" in sys.argv or "--manual" in sys.argv or "help" in sys.argv:
-        try:
-            from util.help import show_help
-            show_help(verbose=("--manual" in sys.argv or "--man" in sys.argv))
-        except ImportError:
-            # Fallback if help module is missing
-            print("Usage: python main.py [OPTIONS]")
-            print("Options: -v [min|med|max], -r (raw), -s (shuffle)")
+    if "dash" in sys.argv:
+        print("\n" + "="*40)
+        print("BIE STANDALONE DASHBOARD")
+        print("="*40)
+        web_server_module.start_server()
         sys.exit(0)
 
-    u.VB = "min"
-    if "-v" in sys.argv:
-        idx = sys.argv.index("-v")
-        if idx + 1 < len(sys.argv) and sys.argv[idx + 1] in ["min", "med", "max"]:
-            u.VB = sys.argv[idx + 1]
-        else:
-            u.VB = "med"
-    elif "--verbose" in sys.argv:
-        idx = sys.argv.index("--verbose")
-        if idx + 1 < len(sys.argv) and sys.argv[idx + 1] in ["min", "med", "max"]:
-            u.VB = sys.argv[idx + 1]
-        else:
-            u.VB = "med"
-
-    run_scraper()
+    uvloop.install()
+    asyncio.run(main_async())

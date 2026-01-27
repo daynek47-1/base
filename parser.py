@@ -1,60 +1,75 @@
 import re
 import urllib.parse
 
-def e(t, v):
-    # 1. Try simple split (Legacy)
-    try:
-        return t.split(f'var {v} = ')[1].split(';')[0].strip('" ')
-    except IndexError:
-        pass
+def extract_variable(text, var_name):
+    """
+    Extracts a variable value from a string of HTML/JS.
+    Handles 'var/const/let NAME = "VALUE"', 'NAME:"VALUE"', and unquoted numbers.
+    """
+    # 1. Try standard variable assignment: const NAME = "VALUE"
+    # Handles both single and double quotes
+    var_pattern = r'(?:var|const|let)\s+' + var_name + r'\s*=\s*["\']([^"\']+)["\']'
+    match = re.search(var_pattern, text)
+    if match: 
+        return match.group(1)
     
-    # 2. Try regex for var/const/let
-    # var MERCHANTID = "..."
-    pattern = r'(?:var|const|let)\s+' + v + r'\s*=\s*["\']([^"\"]+)["\"]'
-    m = re.search(pattern, t)
-    if m: return m.group(1)
+    # 2. Try unquoted numeric assignment: const NAME = 123
+    num_pattern = r'(?:var|const|let)\s+' + var_name + r'\s*=\s*(\d+)'
+    match = re.search(num_pattern, text)
+    if match:
+        return match.group(1)
     
-    raise ValueError(f"Missing {v}")
+    # 3. Try object property style: merchantId:"123"
+    obj_pattern = var_name + r'\s*[:=]\s*["\']([^"\']+)["\']'
+    match = re.search(obj_pattern, text)
+    if match:
+        return match.group(1)
 
-def g_md(t, s=None, u=None):
-    # Try HTML first
+    raise ValueError(f"Variable '{var_name}' not found in source.")
+
+def get_merchant_details(html_content, session=None, base_url=None):
+    """
+    Extracts Merchant ID and Name from HTML or associated JS bundles.
+    """
+    # 1. Try extracting directly from the main HTML
     try:
-        mid = e(t, 'MERCHANTID')
-        mn = e(t, 'MERCHANTNAME')
-        return mid, mn
+        merchant_id = extract_variable(html_content, 'MERCHANTID')
+        merchant_name = extract_variable(html_content, 'MERCHANTNAME')
+        return merchant_id, merchant_name
     except ValueError:
         pass
         
-    if s and u:
-        # Fallback: Scan JS files
-        # Look for entry-index, index, or app
-        scripts = re.findall(r'<script[^>]+src=["\"]([^"\"]+)["\"]', t)
-        candidates = [sc for sc in scripts if 'entry-index' in sc or 'index' in sc or 'app' in sc]
+    # 2. If not found in HTML, scan referenced JavaScript bundles
+    if session and base_url:
+        scripts = re.findall(r'<script[^>]+src=["\"]([^"\"]+)["\"]', html_content)
+        # Prioritize likely entry points or index bundles
+        candidates = [s for s in scripts if 'entry-index' in s or 'index' in s or 'app' in s]
         
-        for sc in candidates:
-            full_url = urllib.parse.urljoin(u, sc)
+        for script_src in candidates:
+            script_url = urllib.parse.urljoin(base_url, script_src)
             try:
-                r = s.get(full_url, timeout=10)
-                if r.status_code != 200: continue
-                js_t = r.text
+                response = session.get(script_url, timeout=10)
+                if response.status_code != 200: 
+                    continue
+                js_content = response.text
                 
-                # Try standard caps
+                # Try standard variable extraction
                 try:
-                    mid = e(js_t, 'MERCHANTID')
-                    mn = e(js_t, 'MERCHANTNAME')
-                    return mid, mn
+                    merchant_id = extract_variable(js_content, 'MERCHANTID')
+                    merchant_name = extract_variable(js_content, 'MERCHANTNAME')
+                    return merchant_id, merchant_name
                 except ValueError:
                     pass
 
-                # Try camelCase object properties (common in Vue/React bundles)
-                # merchantId:"1001"
-                m_id = re.search(r'merchantId\s*:\s*["\"]([^"\"]+)["\"]', js_t)
-                m_nm = re.search(r'merchantName\s*:\s*["\"]([^"\"]+)["\"]', js_t)
+                # Try camelCase object properties (common in minified Vue/React bundles)
+                # merchantId:"1001", merchantName:"Casino69"
+                id_match = re.search(r'merchantId\s*:\s*["\"]([^"\"]+)["\"]', js_content)
+                name_match = re.search(r'merchantName\s*:\s*["\"]([^"\"]+)["\"]', js_content)
                 
-                if m_id:
-                    return m_id.group(1), (m_nm.group(1) if m_nm else "Unknown")
+                if id_match:
+                    return id_match.group(1), (name_match.group(1) if name_match else "Unknown")
                     
-            except:
+            except Exception:
                 continue
                     
-    raise ValueError("Missing MERCHANT")
+    raise ValueError("Could not find merchant identification details in HTML or JS.")
