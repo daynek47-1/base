@@ -12,15 +12,29 @@ def e_ou(text):
     std = re.findall(r'https?://[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/[^\s<>"\']*)?', text)
     found.update(std)
     
-    # 2. Bracketed obfuscation: site[.]com
-    brk = re.findall(r'([a-zA-Z0-9.-]+)\[\.\]([a-zA-Z]{2,}(?:/[^\s<>"\']*)?)', text)
-    for part1, part2 in brk:
-        found.add(f"{part1}.{part2}")
-        
+    # 2. Bracketed obfuscation: site[.]com or site[.]co[.]uk
+    # We use a non-greedy approach for the prefix and look for dots in brackets
+    brk_pattern = r'([a-zA-Z0-9.-]+)(?:\[\.\][a-zA-Z0-9.-]+)+'
+    for match in re.finditer(brk_pattern, text):
+        full_match = match.group(0)
+        # Check if it actually contains brackets
+        if '[' in full_match:
+            normalized = full_match.replace('[', '').replace(']', '')
+            # Optional: handle trailing path if not captured by the regex
+            # For simplicity, we just take the cleaned string
+            found.add(normalized)
+
     # 3. Space obfuscation: site . com
-    spc = re.findall(r'([a-zA-Z0-9.-]+)\s+\.\s+([a-zA-Z]{2,}(?:/[^\s<>"\']*)?)', text)
-    for part1, part2 in spc:
-        found.add(f"{part1}.{part2}")
+    spc_pattern = r'([a-zA-Z0-9.-]+(?:\s+\.\s+[a-zA-Z0-9.-]+)+)(?:\s*/\s*([^\s<>"\']*))?'
+    for match in re.finditer(spc_pattern, text):
+        domain_parts = match.group(1)
+        path = match.group(2)
+        normalized_domain = domain_parts.replace(' ', '')
+        if path:
+            normalized_path = path.replace(' ', '')
+            found.add(f"{normalized_domain}/{normalized_path}")
+        else:
+            found.add(normalized_domain)
         
     return list(found)
 
