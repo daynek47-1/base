@@ -106,6 +106,40 @@ def get_success_color(percentage):
         r, g, b = 0, int(255 - (155 * ((percentage - 75) / 25))), 0
     return f"#{r:02x}{g:02x}{b:02x}"
 
+def get_eta_color(current_idx, total_sites):
+    """Complex gradient: 0-5% (Blue->Purple->Red), 5-100% (Red->Orange->Yellow->Green->Dark Green)."""
+    if total_sites <= 0: return "#0000ff"
+    progress = current_idx / total_sites
+    
+    if progress <= 0.05:
+        # Normalize progress to 0.0 - 1.0 for the 5% phase
+        p = progress / 0.05
+        # Blue (0,0,255) -> Purple (128,0,128) -> Red (255,0,0)
+        if p < 0.5: # Blue to Purple
+            sp = p / 0.5
+            r, g, b = int(128 * sp), 0, int(255 - 127 * sp)
+        else: # Purple to Red
+            sp = (p - 0.5) / 0.5
+            r, g, b = int(128 + 127 * sp), 0, int(128 - 128 * sp)
+    else:
+        # Normalize progress to 0.0 - 1.0 for the 95% phase
+        p = (progress - 0.05) / 0.95
+        # Red -> Orange -> Yellow -> Green -> Dark Green
+        if p < 0.25: # Red to Orange
+            sp = p / 0.25
+            r, g, b = 255, int(165 * sp), 0
+        elif p < 0.50: # Orange to Yellow
+            sp = (p - 0.25) / 0.25
+            r, g, b = 255, int(165 + 90 * sp), 0
+        elif p < 0.75: # Yellow to Green
+            sp = (p - 0.50) / 0.25
+            r, g, b = int(255 * (1 - sp)), 255, 0
+        else: # Green to Dark Green
+            sp = (p - 0.75) / 0.25
+            r, g, b = 0, int(255 - 155 * sp), 0
+            
+    return f"#{r:02x}{g:02x}{b:02x}"
+
 def update_dashboard(data):
     """Renders a single-line status update to the console."""
     index = data['index']
@@ -127,13 +161,14 @@ def update_dashboard(data):
     worker_count = int(data.get('nw', 1))
     
     est_remaining_sec = (remaining_sites * (avg_duration + avg_delay)) / (worker_count if worker_count > 0 else 1)
-    duration_str = f"{int((elapsed_total + est_remaining_sec) // 60)}m"
-    eta_time = (datetime.datetime.now() + datetime.timedelta(seconds=est_remaining_sec)).strftime("%H:%M")
+    minutes = int(est_remaining_sec // 60)
+    seconds = est_remaining_sec % 60
+    time_str = f"{minutes}m{seconds:06.3f}s"
 
     success_rate = (successes / index * 100) if index > 0 else 0
     success_color = get_success_color(success_rate)
+    eta_color = get_eta_color(index, total_sites)
     proxy_health_icon = get_status_icon(max(0, 100 - ip_score))
-    hist_health_icon = "🟡"
     
     if status_msg.startswith("✅"):
         text, icon, style = "DONE", "✅", "bright_green"
@@ -156,9 +191,11 @@ def update_dashboard(data):
             if mem_p > 80: mem_icon = f" [red]💾{int(mem_p)}%[/]"
         except: pass
 
-    line = (f"{proxy_health_icon}{index:03d} | [{success_color}]{int(success_rate):03d}%[/] {icon}[{style}]{text}[/] | "
-            f"{hist_health_icon}[bright_green]{successes:03d}[/]/[red]{failures:03d}[/] "
-            f"💎{site_new_bonuses:02d}|{total_new_bonuses:04d} ⏱️ {duration_str}@{eta_time} 🌐[bright_white]{site_url}[/]{mem_icon}")
+    site_color = "[bright_green]" if site_new_bonuses > 0 else ""
+    site_end = "[/]" if site_new_bonuses > 0 else ""
+    line = (f"{proxy_health_icon}{site_color}{index:03d}{site_end} [{success_color}]{int(success_rate):d}%[/] "
+            f"[{style}]{text}{icon}[/][bright_green]{successes:03d}[/]/[red]{failures:03d}[/]"
+            f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end}⏱️ [{eta_color}]{time_str}[/]🌐[bright_white]{site_url}[/]{mem_icon}")
 
     try: requests.post('http://localhost:8000/update', json=data, timeout=0.1)
     except: pass

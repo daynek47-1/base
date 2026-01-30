@@ -41,6 +41,36 @@ def g_cl(p):
     if p < 80: return "yellow"
     return "green"
 
+def get_eta_color(current_idx, total_sites):
+    """Complex gradient: 0-5% (Blue->Purple->Red), 5-100% (Red->Orange->Yellow->Green->Dark Green)."""
+    if total_sites <= 0: return "#0000ff"
+    progress = current_idx / total_sites
+    
+    if progress <= 0.05:
+        p = progress / 0.05
+        if p < 0.5: # Blue to Purple
+            sp = p / 0.5
+            r, g, b = int(128 * sp), 0, int(255 - 127 * sp)
+        else: # Purple to Red
+            sp = (p - 0.5) / 0.5
+            r, g, b = int(128 + 127 * sp), 0, int(128 - 128 * sp)
+    else:
+        p = (progress - 0.05) / 0.95
+        if p < 0.25: # Red to Orange
+            sp = p / 0.25
+            r, g, b = 255, int(165 * sp), 0
+        elif p < 0.50: # Orange to Yellow
+            sp = (p - 0.25) / 0.25
+            r, g, b = 255, int(165 + 90 * sp), 0
+        elif p < 0.75: # Yellow to Green
+            sp = (p - 0.50) / 0.25
+            r, g, b = int(255 * (1 - sp)), 255, 0
+        else: # Green to Dark Green
+            sp = (p - 0.75) / 0.25
+            r, g, b = 0, int(255 - 155 * sp), 0
+            
+    return f"#{r:02x}{g:02x}{b:02x}"
+
 def simulate_up(d):
     # Extract Data
     idx = d['index']
@@ -58,13 +88,9 @@ def simulate_up(d):
     rem = N - idx
     est = rem * (avg_d + 1.5) # Mock delay
     
-    # Format Durations
-    total_mins = int(est) // 60
-    dur = f"{total_mins:02d}m"
-    
-    el_total = time.time() - START_TIME
-    et_m, et_s = divmod(int(el_total), 60)
-    el_str = f"{et_m:02d}:{et_s:02d}"
+    et_m = int(est // 60)
+    et_s = est % 60
+    time_str = f"{et_m}m{et_s:06.3f}s"
 
     # Stats & Colors
     sr = (suc / idx * 100) if idx > 0 else 0
@@ -73,7 +99,7 @@ def simulate_up(d):
 
     # Icon Logic
     if msg.startswith("✅"):
-        txt, icon, sc = "DONE", "🏁", "bright_green"
+        txt, icon, sc = "DONE", "✅", "bright_green"
     elif "403" in msg:
         txt, icon, sc = "E403", "🛡️", "deep_pink2"
     elif "502" in msg:
@@ -88,21 +114,21 @@ def simulate_up(d):
     h_col = g_cl(h_qual)
     
     sb = d.get("site_bonuses_gt_zero", 0)
+    total_new_bonuses = d.get('total_bonuses', 0) # Mapping to what ui.py expects
     fails = d.get('failures', 0)
 
     # Construction
-    p_health = f"[{h_col}]{h_txt}[/]"
-    p_idx = f"[white]{idx:03d}[/]"
-    p_bonus = f"{s_sr}[bright_cyan]{sb:03d}[/]/[dodger_blue1]{tot:03d}[/]"
-    p_rate = f"{s_sr}[{c_var}]{int(sr):03d}%[/]"
-    p_status = f"[{sc}]{icon}{txt}[/]"
-    p_time = f"⏱️ {el_str}/{dur}"
-    p_stats = f" [dim]📊[green]{suc}[/]/[red]{fails}[/]"
-    p_speed = f"⚡{el:.1f}↑/{avg_d:.1f}"
-    p_worker = f"👷{wid}[/]"
+    p_health = f"{h_txt}"
+    p_idx = f"{idx:03d}"
+    p_rate = f" [{c_var}]{int(sr):d}%[/]"
+    p_status = f" [{sc}]{txt}{icon}[/]"
+    p_stats = f"[green]{suc:03d}[/]/[red]{fails:03d}[/]"
+    p_bonus = f"💎{sb:02d}|{total_new_bonuses:03d}"
+    eta_color = get_eta_color(idx, N)
+    p_time = f"⏱️ [{eta_color}]{time_str}[/]"
     p_url = f"🌐[bright_white]{url}[/]"
 
-    log_line = f"{p_health}{p_idx}{p_bonus}{p_rate} {p_status} {p_time}{p_stats}{p_speed}{p_worker}{p_url}"
+    log_line = f"{p_health}{p_idx}{p_rate}{p_status}{p_stats}{p_bonus}{p_time}{p_url}"
     cs.print(log_line)
 
 def run_simulation():
