@@ -55,8 +55,11 @@ def csv_writer_thread():
         item = csv_write_queue.get()
         if item is None: break
         try:
-            # item expected to be a data dictionary
-            io_manager_module.append_to_csv(models_module.BONUS_HEADERS, item)
+            if isinstance(item, tuple) and len(item) == 2:
+                row, file_path = item
+                io_manager_module.append_to_csv(models_module.BONUS_HEADERS, row, file_path=file_path)
+            else:
+                io_manager_module.append_to_csv(models_module.BONUS_HEADERS, item)
         except Exception as e:
             print(f"CSV WRITER ERROR: {e}")
         finally:
@@ -145,6 +148,7 @@ def process_deduplication(bonus, merchant_name, url, fingerprint, pv_score, expi
 async def main_async():
     database_module.I()
     io_manager_module.initialize_csv(models_module.BONUS_HEADERS, overwrite=True)
+    io_manager_module.initialize_csv(models_module.BONUS_HEADERS, file_path='data/highvalue.csv', overwrite=True)
     
     # Start Writer Threads
     db_thread = threading.Thread(target=database_writer_thread, daemon=True)

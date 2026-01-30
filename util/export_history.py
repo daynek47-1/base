@@ -2,71 +2,59 @@ import sqlite3
 import csv
 import json
 import os
+import sys
+
+# Add parent directory to path for imports
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import models as models_module
+import filter as filter_module
 
 # --- Config ---
 DB_FILE = 'data/base.db'
 OUTPUT_FILE = 'data/all_time_bonuses.csv'
-
-# Standard Headers (from models.py H)
-HEADERS = "url,mname,id,name,transactiontype,bonusfixed,amount,minwithdraw,maxwithdraw,rollover,balance,claimconfig,claimcondition,bonus,bonusrandom,reset,mintopup,maxtopup,referlink,perceived_value,is_new".split(',')
+HEADERS = models_module.BONUS_HEADERS
 
 def export_all():
     print(f"Connecting to {DB_FILE}...")
     try:
         conn = sqlite3.connect(DB_FILE)
-        # Using a row factory to access columns by name easier if needed
         conn.row_factory = sqlite3.Row
         c = conn.cursor()
     except Exception as e:
         print(f"Error: {e}")
         return
 
-    print("Querying master database (filtering amount > 0)...")
+    print("Querying master database...")
     
-    # We select 'raw' which contains the full JSON, plus metadata fields
-    # We filter by checking if 'v' (value/amount) > 0 in the DB schema
     try:
-        # Schema of table b: unique_id, external_id, url, amount, perceived_value...
-        # v is the amount column
-        rows = c.execute("SELECT b.url, b.merchant_name as mname, b.perceived_value, r.json_data as raw FROM b JOIN raw_data r ON b.raw_json_hash = r.hash WHERE b.amount > 0").fetchall()
-    except sqlite3.OperationalError:
-        # Fallback if schema is different, try to parse from raw in python
-        rows = c.execute("SELECT b.url, b.merchant_name as mname, b.perceived_value, r.json_data as raw FROM b JOIN raw_data r ON b.raw_json_hash = r.hash").fetchall()
+        rows = c.execute("SELECT b.url, b.merchant_name, b.perceived_value, r.json_data as raw FROM b JOIN raw_data r ON b.raw_json_hash = r.hash").fetchall()
+    except Exception as e:
+        print(f"Query Error: {e}")
+        return
 
     print(f"Found {len(rows)} potential candidates. Parsing and filtering...")
 
     count = 0
-    with open(OUTPUT_FILE, 'w', newline='', encoding='utf-8') as f:
+    hv_count = 0
+    with open(OUTPUT_FILE, 'w', newline='', encoding='utf-8') as f, \
+         open('data/highvalue.csv', 'w', newline='', encoding='utf-8') as f_hv:
         writer = csv.DictWriter(f, fieldnames=HEADERS)
         writer.writeheader()
+        
+        writer_hv = csv.DictWriter(f_hv, fieldnames=HEADERS)
+        writer_hv.writeheader()
 
         for r in rows:
             try:
-                # Parse the raw JSON
                 raw_data = json.loads(r['raw'])
+                b = models_module.normalize_keys(raw_data)
                 
-                # Standardize keys to lowercase for mapping
-                b = {k.lower(): v for k, v in raw_data.items()}
-                
-                # Double check amount > 0
-                amount = b.get('amount', 0)
-                try:
-                    amt_float = float(str(amount).replace(',', ''))
-                except:
-                    amt_float = 0
-                
-                if amt_float <= 0:
+                # Apply business filtering rules
+                if filter_module.should_filter_bonus(b):
                     continue
 
-                # Prepare row based on Headers
-                # 1. Start with data from JSON
-                row_out = {k: b.get(k, b.get(k.upper(), '')) for k in HEADERS}
-                
-                # 2. Overlay metadata from DB columns
-                row_out['url'] = r['url']
-                row_out['mname'] = r['mname']
-                row_out['perceived_value'] = r['perceived_value']
-                row_out['is_new'] = '0' # Historical export
+                # Prepare row using standardized mapper
+                row_out = models_module.map_bonus_to_row(b, r['url'], r['merchant_name'], r['perceived_value'], '0')
                 
                 # Ensure fields match CSV header list exactly
                 final_row = {k: row_out.get(k, '') for k in HEADERS}
@@ -74,11 +62,16 @@ def export_all():
                 writer.writerow(final_row)
                 count += 1
                 
-            except Exception as e:
-                # Skip corrupted rows
+                # High Value check
+                if filter_module.is_high_value(b):
+                    writer_hv.writerow(final_row)
+                    hv_count += 1
+                
+            except Exception:
                 continue
 
-    print(f"Success! Exported {count} non-zero bonuses to {OUTPUT_FILE}")
+    print(f"Success! Exported {count} filtered bonuses to {OUTPUT_FILE}")
+    print(f"Success! Exported {hv_count} high value bonuses to data/highvalue.csv")
     conn.close()
 
 if __name__ == "__main__":

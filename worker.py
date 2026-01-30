@@ -144,8 +144,7 @@ class ScrapeWorker:
         
         for b in bonuses:
             normalized = models_module.normalize_keys(b)
-            amount = filter_module.safe_float(normalized.get('amount', normalized.get('bonusfixed', 0)))
-            if amount <= 0: continue
+            if filter_module.should_filter_bonus(normalized): continue
             
             site_bonus_count += 1
             pv = filter_module.calculate_perceived_value(normalized)
@@ -159,7 +158,12 @@ class ScrapeWorker:
             if is_new: site_new_bonuses += 1
             
             # Queue the real-time CSV append
-            self.csv_queue.put(models_module.map_bonus_to_row(normalized, url, merchant_name, pv, 1))
+            row_data = models_module.map_bonus_to_row(normalized, url, merchant_name, pv, 1)
+            self.csv_queue.put(row_data)
+            
+            # High Value Export
+            if filter_module.is_high_value(normalized):
+                self.csv_queue.put((row_data, 'data/highvalue.csv'))
 
         with self.locks['stats']:
             self.shared_stats['total_bonuses'] += site_bonus_count
@@ -218,7 +222,8 @@ class ScrapeWorker:
 
         import ui as user_interface_module
         user_interface_module.update_dashboard({
-            'index': cur_idx, 'successes': self.shared_stats['successes'], 'failures': cur_fail,
+            'index': cur_idx, 'wid': str(self.worker_id), 'nw': str(self.num_workers),
+            'successes': self.shared_stats['successes'], 'failures': cur_fail,
             'total_bonuses': self.shared_stats['total_bonuses'], 'total_new_bonuses': self.shared_stats['new_bonuses'],
             'site_url': url, 'status_message': f'E{code}', 'N': self.total_task_count,
             'elapsed': elapsed, 'ip_score': self.ip_reputation, 'error_details': err_str

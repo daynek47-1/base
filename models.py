@@ -1,7 +1,7 @@
 import json
 
 # Base headers for bonus discovery
-BONUS_HEADERS = "url,merchant_name,external_id,bonus_name,transactiontype,bonusfixed,amount,minwithdraw,maxwithdraw,rollover,balance,claimconfig,claimcondition,bonus,bonusrandom,reset,mintopup,maxtopup,referlink,perceived_value,is_new".split(',')
+BONUS_HEADERS = "url,merchant_name,external_id,bonus_name,transactiontype,bonusfixed,amount,minwithdraw,maxwithdraw,rollover,balance,claimconfig,claimcondition,bonus,bonusrandom,reset,mintopup,maxtopup,referlink,perceived_value,ratio,is_new".split(',')
 
 # Keys within the 'claimconfig' JSON field that we want to flatten into dedicated columns
 CONFIGURATION_KEYS = [
@@ -63,6 +63,14 @@ def map_bonus_to_row(bonus_data, site_url, merchant_name, pv_score, is_new):
         row['external_id'] = bonus_data.get('id', '')
     if not row.get('bonus_name'): 
         row['bonus_name'] = bonus_data.get('name', '')
+
+    # Ratio calculation
+    try:
+        amt = float(str(row.get('amount', 0) or 0).replace(',', ''))
+        mw = float(str(row.get('minwithdraw', 0) or 0).replace(',', ''))
+        row['ratio'] = mw / amt if amt > 0 else 0
+    except:
+        row['ratio'] = 0
     
     return row
 

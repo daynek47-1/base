@@ -147,6 +147,73 @@ def calculate_perceived_value(bonus_dict):
     perceived_value = numerator / denominator
     return max(0.0, perceived_value)
 
+def should_filter_bonus(bonus_dict):
+    """
+    Implements business rules for filtering bonuses from output.
+    1) Remove any amount under 1.
+    2) Ratio (min_withdraw / amount) > 30.
+    3) Rollover > 30x amount.
+    4) Max withdraw between 1 and 15 (inclusive).
+    5) Filter out telegram, download, app.
+    """
+    name = str(bonus_dict.get('name', bonus_dict.get('bonus_name', ''))).lower()
+    condition = str(bonus_dict.get('claimcondition', '')).lower()
+    
+    if any(k in name or k in condition for k in ['telegram', 'download', 'app']):
+        return True
+
+    amount = safe_float(bonus_dict.get('amount', bonus_dict.get('bonusfixed', 0)))
+    if amount < 1:
+        return True
+        
+    min_withdraw = safe_float(bonus_dict.get('minwithdraw', 0))
+    ratio = min_withdraw / amount if amount > 0 else 0
+    if ratio > 30:
+        return True
+        
+    rollover = safe_float(bonus_dict.get('rollover', 0))
+    if rollover > 30 * amount:
+        return True
+        
+    max_withdraw = safe_float(bonus_dict.get('maxwithdraw', 0))
+    if 1 <= max_withdraw <= 15:
+        return True
+        
+    return False
+
+def is_high_value(bonus_dict):
+    """
+    Identifies 'High Value' bonuses:
+    - Best bonuses/commissions/loss rebates/rollover $1+
+    - Downline first deposit / share bonuses
+    - Max withdraw 50+
+    """
+    amount = safe_float(bonus_dict.get('amount', bonus_dict.get('bonusfixed', 0)))
+    if amount < 1:
+        return False
+
+    max_withdraw = safe_float(bonus_dict.get('maxwithdraw', 0))
+    if max_withdraw < 50:
+        return False
+
+    name = str(bonus_dict.get('name', bonus_dict.get('bonus_name', ''))).lower()
+    condition = str(bonus_dict.get('claimcondition', '')).lower()
+    
+    keywords = [
+        'commission', 'rebate', 'loss', 'rollover', 
+        'downline', 'first deposit', 'share'
+    ]
+    
+    # Also include high PV bonuses regardless of keywords if amount is good
+    if any(k in name or k in condition for k in keywords):
+        return True
+        
+    pv = calculate_perceived_value(bonus_dict)
+    if pv > 10: # Threshold for 'best' bonuses
+        return True
+
+    return False
+
 # Compatibility Aliases
 s_fl = safe_float
 i_fd = is_fuzzy_duplicate
@@ -154,3 +221,5 @@ g_fp = generate_fingerprint
 g_up = get_url_priorities
 e_ex = extract_expiration
 c_pv = calculate_perceived_value
+s_fb = should_filter_bonus
+i_hv = is_high_value
