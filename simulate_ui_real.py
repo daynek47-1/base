@@ -101,9 +101,19 @@ def simulate_up(d):
     if msg.startswith("✅"):
         txt, icon, sc = "DONE", "✅", "bright_green"
     elif "403" in msg:
-        txt, icon, sc = "E403", "🛡️", "deep_pink2"
+        txt, icon, sc = "E403", "🚫", "deep_pink2"
+    elif "301" in msg:
+        txt, icon, sc = "E301", "↪️ ", "cyan"
+    elif "101" in msg:
+        txt, icon, sc = "E101", "📡", "yellow"
+    elif "503" in msg:
+        txt, icon, sc = "E503", "☁️ ", "gold1"
     elif "502" in msg:
-        txt, icon, sc = "E502", "🚧", "gold1"
+        txt, icon, sc = "E502", "🌩️ ", "gold1"
+    elif "500" in msg:
+        txt, icon, sc = "E500", "💥", "red"
+    elif "Timeout" in msg or "408" in msg or "104" in msg:
+        txt, icon, sc = "TIME", "🐌", "orange1"
     else:
         txt, icon, sc = "FAIL", "⛔", "red"
 

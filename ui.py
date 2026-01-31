@@ -70,8 +70,8 @@ def print_initialization_dashboard(config_data):
         ("📊 Health: ", "bold"), 
         ("🟥🔴♥️ Bad  ", "red"), ("🟧🟠🧡 Decent  ", "orange1"), 
         ("🟨🟡💛 Good  ", "yellow"), ("🟩🟢💚 Perfect\n\n", "green"),
-        ("🛠️ Icons : ", "bold"), ("✅ Success | ", "bright_green"), ("👻 404 | ", "grey58"), ("🛡️ 403 | ", "red"), 
-        ("☁️ 503 | ", "gold1"), ("🐌 Lag | ", "orange1"), ("💻 Err", "red")
+        ("🛠️ Icons : ", "bold"), ("✅ Success | ", "bright_green"), ("👻 404 | ", "grey58"), ("🚫 403 | ", "red"), 
+        ("↪️ 301 | ", "cyan"), ("📡 101 | ", "yellow"), ("☁️ 503 | ", "gold1"), ("🌩️ 502 | ", "gold1"), ("💥 500 | ", "red"), ("🐌 Lag | ", "orange1"), ("💻 Err", "red")
     )
     
     main_grid.add_row(Panel(legend_text, title="[bold]STATUS LEGEND[/]", border_style="bright_white", padding=(1, 2)))
@@ -175,10 +175,18 @@ def update_dashboard(data):
     elif "404" in status_msg:
         text, icon, style = "E404", "👻", "grey58"
     elif "403" in status_msg:
-        text, icon, style = "E403", "🛡️ ", "red"
+        text, icon, style = "E403", "🚫 ", "red"
+    elif "301" in status_msg:
+        text, icon, style = "E301", "↪️ ", "cyan"
+    elif "101" in status_msg:
+        text, icon, style = "E101", "📡", "yellow"
     elif "503" in status_msg:
         text, icon, style = "E503", "☁️ ", "gold1"
-    elif "Timeout" in status_msg or "408" in status_msg:
+    elif "502" in status_msg:
+        text, icon, style = "E502", "🌩️ ", "gold1"
+    elif "500" in status_msg:
+        text, icon, style = "E500", "💥", "red"
+    elif "Timeout" in status_msg or "408" in status_msg or "104" in status_msg:
         text, icon, style = "TIME", "🐌", "orange1"
     else:
         error_match = re.search(r"E(\d+)", status_msg)
