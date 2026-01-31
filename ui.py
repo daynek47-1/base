@@ -25,9 +25,15 @@ from rich import box
 # --- Global UI Components ---
 console = Console(highlight=False)
 DURATION_SAMPLES = collections.deque(maxlen=10)
+# Rolling history for calculating health windows (Max 100 to cover R100) 
+ROLLING_HISTORY = collections.deque(maxlen=100) 
 UPDATE_LOCK = threading.Lock()
 VERBOSITY = "min"
 START_TIME = time.time()
+
+# Streak Tracking Globals
+CURRENT_STREAK_TYPE = None # True = Success, False = Fail
+CURRENT_STREAK_COUNT = 0
 
 # Mapping of success rates to status icons
 STATUS_MARKERS = [
@@ -71,7 +77,7 @@ def print_initialization_dashboard(config_data):
         ("🟥🔴♥️ Bad  ", "red"), ("🟧🟠🧡 Decent  ", "orange1"), 
         ("🟨🟡💛 Good  ", "yellow"), ("🟩🟢💚 Perfect\n\n", "green"),
         ("🛠️ Icons : ", "bold"), ("✅ Success | ", "bright_green"), ("👻 404 | ", "grey58"), ("🚫 403 | ", "red"), 
-        ("↪️ 301 | ", "cyan"), ("📡 101 | ", "yellow"), ("☁️ 503 | ", "gold1"), ("🌩️ 502 | ", "gold1"), ("💥 500 | ", "red"), ("🐌 Lag | ", "orange1"), ("💻 Err", "red")
+        ("🚚 301 | ", "cyan"), ("📡 101 | ", "yellow"), ("☁️ 503 | ", "gold1"), ("🌩️ 502 | ", "gold1"), ("💥 500 | ", "red"), ("🐌 Lag | ", "orange1"), ("💻 Err", "red")
     )
     
     main_grid.add_row(Panel(legend_text, title="[bold]STATUS LEGEND[/]", border_style="bright_white", padding=(1, 2)))
@@ -112,36 +118,48 @@ def get_eta_color(current_idx, total_sites):
     progress = current_idx / total_sites
     
     if progress <= 0.05:
-        # Normalize progress to 0.0 - 1.0 for the 5% phase
         p = progress / 0.05
-        # Blue (0,0,255) -> Purple (128,0,128) -> Red (255,0,0)
-        if p < 0.5: # Blue to Purple
+        if p < 0.5: 
             sp = p / 0.5
             r, g, b = int(128 * sp), 0, int(255 - 127 * sp)
-        else: # Purple to Red
+        else: 
             sp = (p - 0.5) / 0.5
             r, g, b = int(128 + 127 * sp), 0, int(128 - 128 * sp)
     else:
-        # Normalize progress to 0.0 - 1.0 for the 95% phase
         p = (progress - 0.05) / 0.95
-        # Red -> Orange -> Yellow -> Green -> Dark Green
-        if p < 0.25: # Red to Orange
+        if p < 0.25:
             sp = p / 0.25
             r, g, b = 255, int(165 * sp), 0
-        elif p < 0.50: # Orange to Yellow
+        elif p < 0.50:
             sp = (p - 0.25) / 0.25
             r, g, b = 255, int(165 + 90 * sp), 0
-        elif p < 0.75: # Yellow to Green
+        elif p < 0.75:
             sp = (p - 0.50) / 0.25
             r, g, b = int(255 * (1 - sp)), 255, 0
-        else: # Green to Dark Green
+        else:
             sp = (p - 0.75) / 0.25
             r, g, b = 0, int(255 - 155 * sp), 0
             
     return f"#{r:02x}{g:02x}{b:02x}"
 
+def calculate_rolling_metric(history, window_size):
+    """Calculates success % for the last N items in history."""
+    if not history: return 0
+    # Slice the deque to get the last N items
+    window = list(history)[-window_size:]
+    if not window: return 0
+    return int((sum(window) / len(window)) * 100)
+
+def format_metric(value):
+    """Formats percentage for display: '100' -> 'AA', <10 with leading zero."""
+    if value == 100: return "[bright_green]AA[/]"
+    color = get_success_color(value)
+    return f"[{color}]{value:02d}[/]"
+
 def update_dashboard(data):
     """Renders a single-line status update to the console."""
+    global CURRENT_STREAK_TYPE, CURRENT_STREAK_COUNT
+    
     index = data['index']
     successes = data['successes']
     site_url = data['site_url'].replace('https://', '').replace('www.', '')
@@ -165,11 +183,40 @@ def update_dashboard(data):
     seconds = est_remaining_sec % 60
     time_str = f"{minutes}m{seconds:06.3f}s"
 
-    success_rate = (successes / index * 100) if index > 0 else 0
-    success_color = get_success_color(success_rate)
-    eta_color = get_eta_color(index, total_sites)
-    proxy_health_icon = get_status_icon(max(0, 100 - ip_score))
+    # --- Streak & History Logic ---
+    is_success = 1 if status_msg.startswith("✅") else 0
+    ROLLING_HISTORY.append(is_success)
+
+    # Streak Counter
+    if CURRENT_STREAK_TYPE is None:
+        CURRENT_STREAK_TYPE = bool(is_success)
+        CURRENT_STREAK_COUNT = 1
+    elif CURRENT_STREAK_TYPE == bool(is_success):
+        CURRENT_STREAK_COUNT += 1
+    else:
+        CURRENT_STREAK_TYPE = bool(is_success)
+        CURRENT_STREAK_COUNT = 1
+
+    streak_icon = "✅" if CURRENT_STREAK_TYPE else "❌"
+    streak_color = "bright_green" if CURRENT_STREAK_TYPE else "red"
+    streak_display = f"[{streak_color}]{streak_icon}{CURRENT_STREAK_COUNT}[/]"
+
+    # Calculate Rolling Metrics
+    r5 = calculate_rolling_metric(ROLLING_HISTORY, 5)
+    r10 = calculate_rolling_metric(ROLLING_HISTORY, 10)
+    r20 = calculate_rolling_metric(ROLLING_HISTORY, 20)
+    r50 = calculate_rolling_metric(ROLLING_HISTORY, 50)
+    r100 = calculate_rolling_metric(ROLLING_HISTORY, 100)
     
+    # Calculate Yield (Value Rate)
+    # Yield = (Total Diamonds Found / Total Rows Processed) * 100
+    yield_val = (total_new_bonuses / index * 100) if index > 0 else 0.0
+
+    cumulative_rate = (successes / index * 100) if index > 0 else 0
+    cumulative_color = get_success_color(cumulative_rate)
+    eta_color = get_eta_color(index, total_sites)
+    
+    # Text Status Formatting
     if status_msg.startswith("✅"):
         text, icon, style = "DONE", "✅", "bright_green"
     elif "404" in status_msg:
@@ -177,7 +224,7 @@ def update_dashboard(data):
     elif "403" in status_msg:
         text, icon, style = "E403", "🚫 ", "red"
     elif "301" in status_msg:
-        text, icon, style = "E301", "↪️ ", "cyan"
+        text, icon, style = "E301", "🚚 ", "cyan"
     elif "101" in status_msg:
         text, icon, style = "E101", "📡", "yellow"
     elif "503" in status_msg:
@@ -201,9 +248,20 @@ def update_dashboard(data):
 
     site_color = "[bright_green]" if site_new_bonuses > 0 else ""
     site_end = "[/]" if site_new_bonuses > 0 else ""
-    line = (f"{proxy_health_icon}{site_color}{index:03d}{site_end} [{success_color}]{int(success_rate):d}%[/] "
-            f"[{style}]{text}{icon}[/][bright_green]{successes:03d}[/]/[red]{failures:03d}[/]"
-            f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end}⏱️ [{eta_color}]{time_str}[/]🌐[bright_white]{site_url}[/]{mem_icon}")
+
+    # --- Constructed Line ---
+    # Layout: Index | Status | Streak | R5 R10 R20 R50 R100 | Cumul | Yield | Time | URL
+    line = (
+        f"{site_color}{index:03d}{site_end} "
+        f"[{style}]{text}{icon}[/] "
+        f"{streak_display} "
+        f"{format_metric(r5)} {format_metric(r10)} {format_metric(r20)} {format_metric(r50)} {format_metric(r100)} "
+        f"[{cumulative_color}]{int(cumulative_rate):d}%[/] "
+        f"[gold1]{yield_val:04.1f}%[/] "
+        f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end} "
+        f"⏱️ [{eta_color}]{time_str}[/]
+        f"{mem_icon} 🌐[bright_white]{site_url}[/"
+    )
 
     try: requests.post('http://localhost:8000/update', json=data, timeout=0.1)
     except: pass
