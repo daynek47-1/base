@@ -259,8 +259,8 @@ def update_dashboard(data):
         f"[{cumulative_color}]{int(cumulative_rate):d}%[/] "
         f"[gold1]{yield_val:04.1f}%[/] "
         f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end} "
-        f"⏱️ [{eta_color}]{time_str}[/]
-        f"{mem_icon} 🌐[bright_white]{site_url}[/"
+        f"⏱️ [{eta_color}]{time_str}[/] "
+        f"{mem_icon} 🌐[bright_white]{site_url}[/]"
     )
 
     try: requests.post('http://localhost:8000/update', json=data, timeout=0.1)
