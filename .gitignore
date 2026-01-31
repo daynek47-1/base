@@ -24,3 +24,6 @@ in/config.ini
 conductor/
 dev/
 util/gep/
+
+.venv/
+backups/
