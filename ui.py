@@ -20,6 +20,7 @@ from rich.text import Text
 from rich.panel import Panel
 from rich.table import Table
 from rich.columns import Columns
+from rich.align import Align
 from rich import box
 
 # --- Global UI Components ---
@@ -70,13 +71,13 @@ def print_initialization_dashboard(config_data):
     main_grid = Table.grid(expand=True)
     
     # Telemetry, Network, and Config Row
-    tele_panel = Panel(tele_table, title="[bold]SYSTEM TELEMETRY[/]", border_style="bright_blue", expand=True)
-    net_panel = Panel(net_table, title="[bold]NETWORK & PERSISTENCE[/]", border_style="bright_blue", expand=True)
-    conf_panel = Panel(conf_table, title="[bold]CONFIGURATION[/]", border_style="bright_blue", expand=True)
+    tele_panel = Panel(tele_table, title="[bold]SYSTEM TELEMETRY[/]", border_style="bright_blue", padding=(0, 2), expand=True)
+    net_panel = Panel(net_table, title="[bold]NETWORK & PERSISTENCE[/]", border_style="bright_blue", padding=(0, 2), expand=True)
+    conf_panel = Panel(conf_table, title="[bold]CONFIGURATION[/]", border_style="bright_blue", padding=(0, 2), expand=True)
     
     main_grid.add_row("\n")
-    main_grid.add_row(Columns([tele_panel, net_panel, conf_panel]))
-    main_grid.add_row("\n[bold]DASHBOARD ACCESS:[/bold] [link=http://127.0.0.1:8000]http://127.0.0.1:8000[/link]\n")
+    main_grid.add_row(Columns([tele_panel, net_panel, conf_panel], equal=True, expand=True))
+    main_grid.add_row(Align.center("\n[bold]DASHBOARD ACCESS:[/bold] [link=http://127.0.0.1:8000]http://127.0.0.1:8000[/link]\n"))
     
     # Status Legend
     legend_text = Text.assemble(
