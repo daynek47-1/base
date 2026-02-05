@@ -45,61 +45,91 @@ STATUS_MARKERS = [
 
 def print_initialization_dashboard(config_data):
     """
-    Prints a rich initialization dashboard matching the refined ASCII layout.
+    Prints a professional, high-fidelity initialization dashboard.
     """
     from rich.text import Text
+    from rich.align import Align
 
-    # 1. Telemetry Table
-    tele_table = Table(show_header=False, box=None, padding=(0, 1))
-    tele_table.add_row("⚡ [bold]Concurrency[/]", f" : [yellow]{config_data.get('workers', 0)} Workers[/]")
-    tele_table.add_row("📂 [bold]URLs Loaded[/]", f" : [cyan]{config_data.get('urls', 0)} Total[/]")
-    tele_table.add_row("⏱️ [bold]Avg Latency[/]", f" : [green]142ms[/]")
+    def create_info_table():
+        return Table(show_header=False, box=None, padding=(0, 1), expand=True)
 
-    # 2. Network Table
-    net_table = Table(show_header=False, box=None, padding=(0, 1))
-    net_table.add_row("🌐 [bold]Proxy Pool[/]", f" : [green]{config_data.get('proxies', 0)} Active[/]")
-    net_table.add_row("💾 [bold]Database[/]", f" : [bright_green]Healthy[/]")
-    net_table.add_row("🛰️ [bold]Mode[/]", f" : [magenta]WAL+Async[/]")
+    # 1. Telemetry Table (Dynamic)
+    tele_table = create_info_table()
+    tele_table.add_column(justify="right", style="bold cyan", width=12)
+    tele_table.add_column(justify="left", style="yellow")
+    tele_table.add_row("Concurrency", f" : {config_data.get('workers', 0)} Workers")
+    tele_table.add_row("URLs Loaded", f" : {config_data.get('urls', 0)} Total")
+    tele_table.add_row("Avg Latency", f" : 142ms")
 
-    # 3. Config Table
-    conf_table = Table(show_header=False, box=None, padding=(0, 1))
-    conf_table.add_row("📄 [bold]Source[/]", " : [cyan]in/urls.txt[/]")
-    conf_table.add_row("⏳ [bold]Delays[/]", f" : [yellow]{config_module.MIN_DELAY}-{config_module.MAX_DELAY}s[/]")
-    conf_table.add_row("👤 [bold]Auth User[/]", f" : [magenta]{config_module.UI_USER}[/]")
+    # 2. Network Table (Status)
+    net_table = create_info_table()
+    net_table.add_column(justify="right", style="bold cyan", width=12)
+    net_table.add_column(justify="left", style="bright_green")
+    net_table.add_row("Proxy Pool", f" : {config_data.get('proxies', 0)} Active")
+    net_table.add_row("Database", f" : Healthy")
+    net_table.add_row("Mode", f" : [magenta]WAL+Async[/]")
 
-    # 4. Main Grid Construction
-    main_grid = Table.grid(expand=True)
+    # 3. Config Table (Static)
+    conf_table = create_info_table()
+    conf_table.add_column(justify="right", style="bold cyan", width=12)
+    conf_table.add_column(justify="left", style="bright_white")
+    conf_table.add_row("Source", f" : in/urls.txt")
+    conf_table.add_row("Delays", f" : {config_module.MIN_DELAY}-{config_module.MAX_DELAY}s")
+    conf_table.add_row("Auth User", f" : [magenta]{config_module.UI_USER}[/]")
+
+    # 4. Legend Grid (Two Columns)
+    legend_grid = Table.grid(expand=True)
+    legend_grid.add_column(ratio=1)
+    legend_grid.add_column(ratio=1)
     
-    # Telemetry, Network, and Config Row
-    tele_panel = Panel(tele_table, title="[bold]SYSTEM TELEMETRY[/]", border_style="bright_blue", padding=(0, 2), expand=True)
-    net_panel = Panel(net_table, title="[bold]NETWORK & PERSISTENCE[/]", border_style="bright_blue", padding=(0, 2), expand=True)
-    conf_panel = Panel(conf_table, title="[bold]CONFIGURATION[/]", border_style="bright_blue", padding=(0, 2), expand=True)
-    
-    main_grid.add_row("\n")
-    main_grid.add_row(Columns([tele_panel, net_panel, conf_panel], equal=True, expand=True))
-    main_grid.add_row(Align.center("\n[bold]DASHBOARD ACCESS:[/bold] [link=http://127.0.0.1:8000]http://127.0.0.1:8000[/link]\n"))
-    
-    # Status Legend
-    legend_text = Text.assemble(
-        ("📊 Health: ", "bold"), 
+    health_text = Text.assemble(
+        ("📊 HEALTH GRADIENT\n", "bold underline"),
         ("🟥🔴♥️ Bad  ", "red"), ("🟧🟠🧡 Decent  ", "orange1"), 
-        ("🟨🟡💛 Good  ", "yellow"), ("🟩🟢💚 Perfect\n\n", "green"),
-        ("🛠️ Icons : ", "bold"), ("✅ Success | ", "bright_green"), ("👻 404 | ", "grey58"), ("🚫 403 | ", "red"), 
-        ("🚚 301 | ", "cyan"), ("📡 101 | ", "yellow"), ("☁️ 503 | ", "gold1"), ("🌩️ 502 | ", "gold1"), ("💥 500 | ", "red"), ("🐌 Lag | ", "orange1"), ("💻 Err", "red")
+        ("🟨🟡💛 Good  ", "yellow"), ("🟩🟢💚 Perfect", "green")
     )
     
-    main_grid.add_row(Panel(legend_text, title="[bold]STATUS LEGEND[/]", border_style="bright_white", padding=(1, 2)))
-    main_grid.add_row("\n")
+    icon_text = Text.assemble(
+        ("🛠️ STATUS CODES\n", "bold underline"),
+        ("✅ Success  ", "bright_green"), ("👻 404  ", "grey58"), ("🚫 403\n", "red"), 
+        ("🚚 301      ", "cyan"), ("📡 101  ", "yellow"), ("☁️ 503", "gold1")
+    )
+    
+    legend_grid.add_row(health_text, icon_text)
 
-    # Final Dashboard Container
+    # 5. Main Layout
+    main_grid = Table.grid(expand=True)
+    
+    # Top Row: Info Panels
+    panels = [
+        Panel(tele_table, title="[bold]TELEMETRY[/]", border_style="cyan", padding=(1, 2), expand=True),
+        Panel(net_table, title="[bold]INFRASTRUCTURE[/]", border_style="cyan", padding=(1, 2), expand=True),
+        Panel(conf_table, title="[bold]ENVIRONMENT[/]", border_style="cyan", padding=(1, 2), expand=True)
+    ]
+    
+    main_grid.add_row(Columns(panels, equal=True, expand=True))
+    
+    # Mid Row: Dashboard CTA
+    link_text = Text.assemble(
+        ("  DASHBOARD ACCESS: ", "bold white"),
+        (f"http://127.0.0.1:8000", "bold cyan underline")
+    )
+    main_grid.add_row("\n")
+    main_grid.add_row(Panel(Align.center(link_text), border_style="bright_yellow", padding=(0, 1)))
+    
+    # Bottom Row: Legend
+    main_grid.add_row("\n")
+    main_grid.add_row(Panel(legend_grid, title="[bold]OPERATIONAL GUIDANCE[/]", border_style="bright_white", padding=(1, 2)))
+
+    # Final Print
     console.print("\n")
     console.print(Panel(
         main_grid,
-        title="[bold white]🚀 Bonus Scraper Engine v4.0[/bold white]",
-        border_style="bright_white",
-        padding=(0, 2)
+        title="[bold white]🚀 Bonus Scraper Engine v4.1[/bold white]",
+        border_style="bright_cyan",
+        padding=(1, 2)
     ))
-    console.print("               [bold cyan]PRESS [CTRL+C] TO TERMINATE ENGINE SAFELY[/bold cyan]\n")
+    console.print(Align.center("[bold red]●[/][bold white] SYSTEM ACTIVE [/][bold cyan]PRESS [CTRL+C] TO TERMINATE[/]"))
+    console.print("\n")
 
 def get_status_icon(rate):
     """Returns the appropriate emoji icon based on a percentage rate."""
