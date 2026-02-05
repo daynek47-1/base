@@ -130,7 +130,7 @@ def simulate_up(d):
 
     streak_icon = "✅" if CURRENT_STREAK_TYPE else "❌"
     streak_color = "bright_green" if CURRENT_STREAK_TYPE else "red"
-    streak_display = f"[{streak_color}]{streak_icon}{CURRENT_STREAK_COUNT}[/]"
+    streak_display = f"[{streak_color}]{streak_icon}{CURRENT_STREAK_COUNT:02d}[/]"
 
     # Calculate Rolling Metrics
     r5 = calculate_rolling_metric(ROLLING_HISTORY, 5)
@@ -152,15 +152,15 @@ def simulate_up(d):
     elif "404" in status_msg:
         text, icon, style = "E404", "👻", "grey58"
     elif "403" in status_msg:
-        text, icon, style = "E403", "🚫 ", "red"
+        text, icon, style = "E403", "🚫", "red"
     elif "301" in status_msg:
-        text, icon, style = "E301", "🚚 ", "cyan"
+        text, icon, style = "E301", "🚚", "cyan"
     elif "101" in status_msg:
         text, icon, style = "E101", "📡", "yellow"
     elif "503" in status_msg:
-        text, icon, style = "E503", "☁️ ", "gold1"
+        text, icon, style = "E503", "☁️", "gold1"
     elif "502" in status_msg:
-        text, icon, style = "E502", "🌩️ ", "gold1"
+        text, icon, style = "E502", "🌩️", "gold1"
     elif "500" in status_msg:
         text, icon, style = "E500", "💥", "red"
     elif "Timeout" in status_msg or "408" in status_msg or "104" in status_msg:
@@ -174,16 +174,17 @@ def simulate_up(d):
     mem_icon = ""
 
     # --- Constructed Line ---
+    # Layout: Index|Status|Streak [R100 R50 R20 R10 R5] Cumul% Yield%💎Site|Total⏱️ ETA🌐URL
     line = (
-        f"{site_color}{index:03d}{site_end} "
-        f"[{style}]{text}{icon}[/] "
+        f"{site_color}{index:03d}{site_end}"
+        f"[{style}]{icon}{text}[/]"
         f"{streak_display} "
         f"{format_metric(r5)} {format_metric(r10)} {format_metric(r20)} {format_metric(r50)} {format_metric(r100)} "
-        f"[{cumulative_color}]{int(cumulative_rate):d}%[/] "
-        f"[gold1]{yield_val:04.1f}%[/] "
-        f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end} "
+        f"[{cumulative_color}]{int(cumulative_rate):03d}%[/] "
+        f"[gold1]{yield_val:04.1f}%[/]"
+        f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end}"
         f"⏱️ [{eta_color}]{time_str}[/]"
-        f"{mem_icon} 🌐[bright_white]{site_url}[/]\n"
+        f"{mem_icon}🌐[bright_white]{site_url}[/]\n"
     )
 
     cs.print(line)

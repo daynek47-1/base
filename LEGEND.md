@@ -1,22 +1,23 @@
 # CLI Legend
 
-## **Primary Summary (Line 1)**
-`[ProxyH][Count][H][S/F][H][Run%]💎[B>0Site/TB>0Run]✅[Status]⏱️ [Est. Duration/ETA]🌐[URL]`
+## **Primary Status Line**
+`[Index][Status][Streak] [R5 R10 R20 R50 R100] [Cumul%] [Yield%]💎[Site|Total]⏱️ [ETA]🌐[URL]`
 
-*   `[ProxyH]`: **Proxy Health** - Quality of the proxy used.
-*   `[Count]`: **Attempt Count** - The sequential number of this scrape attempt.
-*   `[H]`: **Run Health** - Overall success rate of the current run.
-*   `[S/F]`: **Success/Fail Count** - Successful and failed scrapes this run.
-*   `[H]`: **Historical Health** - The historical success rate for this specific target.
-*   `[Run%]`: **Run Percentage** - The exact success percentage of the run.
-*   `💎[Bonuses/TotalBonusesRun]`: **Bonuses** - Bonuses found on this site / Total bonuses found this run.
-*   `✅[StatusText]`: **Status** - The result of this specific scrape.
-*   `⏱️[Est. Duration/ETA]`: **Timing** - Elapsed time / Estimated total duration @ ETA.
-*   `🌐[URL]`: **Target URL** - The site that was scraped.
+*   `[Index]`: **Site Index** - 3-digit number of the site (e.g., `556`). Turns green if bonuses are found.
+*   `[Status]`: **Result** - Icon first, followed by HTTP status code or error name (e.g., `✅DONE`, `🐌TIME`, `👻E404`).
+*   `[Streak]`: **Run Streak** - `✅XX` or `❌XX` indicating current consecutive success/fail count (fixed 2-digit).
+*   `[R5...R100]`: **Moving Averages** - Five rolling success rates from short-term (5) to long-term (100). Displays `AA` if 100%.
+*   `[Cumul%]`: **Session Rate** - Overall success percentage for the current session.
+*   `[Yield%]`: **Value Rate** - (Total Bonuses / Sites Processed) * 100.
+*   `💎[Site|Total]`: **Bonuses** - New bonuses found on this site / Total bonuses found this session.
+*   `⏱️ [ETA]`: **Timing** - Estimated time remaining. The only field with a separator space (after the emoji).
+*   `🌐 [URL]`: **Target** - The domain being processed (stripped of protocol/www).
 
-## **Performance & Diagnostics (Line 2 - Hidden in Compact Mode)**
-*   `[CPU]`: **CPU Usage** - The current processor load (e.g., `🖥️65%`).
-*   `💾[Mem]`: **Memory Usage** - RAM being consumed by the process (e.g., `💾812m`).
-*   `📶[LatCurrent]/[LatAvg]`: **Latency** - Response time for this request vs. the average (e.g., `📶0.5/0.8`).
-*   `🚀[ThruCurrent]/[ThruAvg]`: **Throughput** - Current scrapes per second vs. the average (e.g., `🚀8.1/7.5`).
-*   `👷[Wid]`: **Worker ID** - The identifier for the specific thread that ran this scrape (e.g., `👷3`).
+## **Status Icons**
+*   `✅ DONE` : Success (200 OK)
+*   `👻 E404` : Not Found
+*   `🚫 E403` : Forbidden / Blocked
+*   `🐌 TIME` : Timeout / Lag (408/104)
+*   `🚚 E301` : Redirect
+*   `💥 E500` : Server Error
+*   `💻 EXXX` : Other system/network errors

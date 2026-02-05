@@ -60,15 +60,22 @@ def print_initialization_dashboard(config_data):
     net_table.add_row("💾 [bold]Database[/]", f" : [bright_green]Healthy[/]")
     net_table.add_row("🛰️ [bold]Mode[/]", f" : [magenta]WAL+Async[/]")
 
-    # 3. Main Grid Construction
+    # 3. Config Table
+    conf_table = Table(show_header=False, box=None, padding=(0, 1))
+    conf_table.add_row("📄 [bold]Source[/]", " : [cyan]in/urls.txt[/]")
+    conf_table.add_row("⏳ [bold]Delays[/]", f" : [yellow]{config_module.MIN_DELAY}-{config_module.MAX_DELAY}s[/]")
+    conf_table.add_row("👤 [bold]Auth User[/]", f" : [magenta]{config_module.UI_USER}[/]")
+
+    # 4. Main Grid Construction
     main_grid = Table.grid(expand=True)
     
-    # Telemetry and Network Row
+    # Telemetry, Network, and Config Row
     tele_panel = Panel(tele_table, title="[bold]SYSTEM TELEMETRY[/]", border_style="bright_blue", expand=True)
     net_panel = Panel(net_table, title="[bold]NETWORK & PERSISTENCE[/]", border_style="bright_blue", expand=True)
+    conf_panel = Panel(conf_table, title="[bold]CONFIGURATION[/]", border_style="bright_blue", expand=True)
     
     main_grid.add_row("\n")
-    main_grid.add_row(Columns([tele_panel, net_panel]))
+    main_grid.add_row(Columns([tele_panel, net_panel, conf_panel]))
     main_grid.add_row("\n[bold]DASHBOARD ACCESS:[/bold] [link=http://127.0.0.1:8000]http://127.0.0.1:8000[/link]\n")
     
     # Status Legend
@@ -199,7 +206,7 @@ def update_dashboard(data):
 
     streak_icon = "✅" if CURRENT_STREAK_TYPE else "❌"
     streak_color = "bright_green" if CURRENT_STREAK_TYPE else "red"
-    streak_display = f"[{streak_color}]{streak_icon}{CURRENT_STREAK_COUNT}[/]"
+    streak_display = f"[{streak_color}]{streak_icon}{CURRENT_STREAK_COUNT:02d}[/]"
 
     # Calculate Rolling Metrics
     r5 = calculate_rolling_metric(ROLLING_HISTORY, 5)
@@ -222,15 +229,15 @@ def update_dashboard(data):
     elif "404" in status_msg:
         text, icon, style = "E404", "👻", "grey58"
     elif "403" in status_msg:
-        text, icon, style = "E403", "🚫 ", "red"
+        text, icon, style = "E403", "🚫", "red"
     elif "301" in status_msg:
-        text, icon, style = "E301", "🚚 ", "cyan"
+        text, icon, style = "E301", "🚚", "cyan"
     elif "101" in status_msg:
         text, icon, style = "E101", "📡", "yellow"
     elif "503" in status_msg:
-        text, icon, style = "E503", "☁️ ", "gold1"
+        text, icon, style = "E503", "☁️", "gold1"
     elif "502" in status_msg:
-        text, icon, style = "E502", "🌩️ ", "gold1"
+        text, icon, style = "E502", "🌩️", "gold1"
     elif "500" in status_msg:
         text, icon, style = "E500", "💥", "red"
     elif "Timeout" in status_msg or "408" in status_msg or "104" in status_msg:
@@ -243,24 +250,24 @@ def update_dashboard(data):
     if psutil:
         try:
             mem_p = psutil.virtual_memory().percent
-            if mem_p > 80: mem_icon = f" [red]💾{int(mem_p)}%[/]"
+            if mem_p > 80: mem_icon = f"[red]💾{int(mem_p)}%[/]"
         except: pass
 
     site_color = "[bright_green]" if site_new_bonuses > 0 else ""
     site_end = "[/]" if site_new_bonuses > 0 else ""
 
     # --- Constructed Line ---
-    # Layout: Index | Status | Streak | R5 R10 R20 R50 R100 | Cumul | Yield | Time | URL
+    # Layout: Index|Status|Streak [R100 R50 R20 R10 R5] Cumul% Yield%💎Site|Total⏱️ ETA🌐URL
     line = (
-        f"{site_color}{index:03d}{site_end} "
-        f"[{style}]{text}{icon}[/] "
+        f"{site_color}{index:03d}{site_end}"
+        f"[{style}]{icon}{text}[/]"
         f"{streak_display} "
         f"{format_metric(r5)} {format_metric(r10)} {format_metric(r20)} {format_metric(r50)} {format_metric(r100)} "
-        f"[{cumulative_color}]{int(cumulative_rate):d}%[/] "
-        f"[gold1]{yield_val:04.1f}%[/] "
-        f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end} "
-        f"⏱️ [{eta_color}]{time_str}[/] "
-        f"{mem_icon} 🌐[bright_white]{site_url}[/]"
+        f"[{cumulative_color}]{int(cumulative_rate):03d}%[/] "
+        f"[gold1]{yield_val:04.1f}%[/]"
+        f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end}"
+        f"⏱️ [{eta_color}]{time_str}[/]"
+        f"{mem_icon}🌐[bright_white]{site_url}[/]"
     )
 
     try: requests.post('http://localhost:8000/update', json=data, timeout=0.1)
