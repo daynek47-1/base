@@ -147,37 +147,40 @@ def calculate_perceived_value(bonus_dict):
     perceived_value = numerator / denominator
     return max(0.0, perceived_value)
 
+import config
+
 def should_filter_bonus(bonus_dict):
     """
     Implements business rules for filtering bonuses from output.
-    1) Remove any amount under 1.
-    2) Ratio (min_withdraw / amount) > 30.
-    3) Rollover > 30x amount.
-    4) Max withdraw between 1 and 15 (inclusive).
-    5) Filter out telegram, download, app.
+    Rules are now configurable via config.py (FILTERS section).
     """
-    name = str(bonus_dict.get('name', bonus_dict.get('bonus_name', ''))).lower()
-    condition = str(bonus_dict.get('claimcondition', '')).lower()
-    
-    if any(k in name or k in condition for k in ['telegram', 'download', 'app']):
-        return True
+    try:
+        name = str(bonus_dict.get('name', bonus_dict.get('bonus_name', ''))).lower()
+        condition = str(bonus_dict.get('claimcondition', '')).lower()
+        
+        if any(k in name or k in condition for k in ['telegram', 'download', 'app']):
+            return True
 
-    amount = safe_float(bonus_dict.get('amount', bonus_dict.get('bonusfixed', 0)))
-    if amount < 1:
-        return True
-        
-    min_withdraw = safe_float(bonus_dict.get('minwithdraw', 0))
-    ratio = min_withdraw / amount if amount > 0 else 0
-    if ratio > 30:
-        return True
-        
-    rollover = safe_float(bonus_dict.get('rollover', 0))
-    if rollover > 30 * amount:
-        return True
-        
-    max_withdraw = safe_float(bonus_dict.get('maxwithdraw', 0))
-    if 1 <= max_withdraw <= 15:
-        return True
+        amount = safe_float(bonus_dict.get('amount', bonus_dict.get('bonusfixed', 0)))
+        if amount < config.FILTER_MIN_AMOUNT:
+            return True
+            
+        min_withdraw = safe_float(bonus_dict.get('minwithdraw', 0))
+        ratio = min_withdraw / amount if amount > 0 else 0
+        if ratio > config.FILTER_MAX_WITHDRAW_RATIO:
+            return True
+            
+        rollover = safe_float(bonus_dict.get('rollover', 0))
+        if rollover > config.FILTER_MAX_ROLLOVER_MULTIPLIER * amount:
+            return True
+            
+        max_withdraw = safe_float(bonus_dict.get('maxwithdraw', 0))
+        if config.FILTER_MIN_MAX_WITHDRAW <= max_withdraw <= config.FILTER_MAX_MAX_WITHDRAW:
+            return True
+            
+    except Exception as e:
+        print(f"Error in filter logic: {e}")
+        return True # Default to safe (filter out) on error
         
     return False
 

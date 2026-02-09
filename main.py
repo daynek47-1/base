@@ -1,12 +1,10 @@
 import network as network_module
-import parser as parser_module
-import auth as auth_module
-import api as api_module
 import models as models_module
 import io_manager as io_manager_module
 import config as config_module
 import filter as filter_module
 import db as database_module
+import util.help as help_module
 import json
 import time
 import random
@@ -164,6 +162,13 @@ async def main_async():
     # Web Server runs in separate thread
     threading.Thread(target=web_server_module.start_server, daemon=True).start()
     
+    if "-h" in sys.argv or "--help" in sys.argv:
+        help_module.show_help(verbose=False)
+        return
+    if "--manual" in sys.argv:
+        help_module.show_help(verbose=True)
+        return
+
     save_raw = "--raw" in sys.argv or "-r" in sys.argv
     shuffle_mode = "--shuffle" in sys.argv or "-s" in sys.argv
     

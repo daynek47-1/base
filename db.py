@@ -21,16 +21,126 @@ async def Q_async(query, args=()):
 def I():
     conn = get_conn()
     conn.execute("PRAGMA journal_mode=WAL;")
-    conn.executescript("""
-  CREATE TABLE IF NOT EXISTS t(url TEXT PRIMARY KEY,merchant_name,p,g,a INT DEFAULT 1,last_scraped_at DATETIME,status TEXT DEFAULT 'active',failure_count INTEGER DEFAULT 0,retest_count INTEGER DEFAULT 0,username TEXT,alts_tried TEXT DEFAULT '[]', manual_verified_at DATETIME, verification_status TEXT DEFAULT 'pending');
-  CREATE TABLE IF NOT EXISTS proxy_health (proxy TEXT PRIMARY KEY, burn_count INTEGER DEFAULT 0, last_burn_ts DATETIME, status TEXT DEFAULT 'active');
-  CREATE TABLE IF NOT EXISTS ip_cache (ip TEXT PRIMARY KEY, score INTEGER, ts DATETIME DEFAULT CURRENT_TIMESTAMP);
-  CREATE TABLE IF NOT EXISTS raw_data (hash TEXT PRIMARY KEY, json_data TEXT);
-  CREATE TABLE IF NOT EXISTS b(unique_id TEXT PRIMARY KEY,external_id,url,amount REAL,perceived_value REAL,raw_json_hash TEXT,expiration_date DATETIME,fingerprint TEXT,mirrors TEXT,first_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,last_seen_at DATETIME,verified BOOLEAN DEFAULT 0,manual_note TEXT, merchant_name TEXT, bonus_name TEXT, conf_startDate TEXT, conf_max_round TEXT, conf_claimTime TEXT, conf_mobileAppOnly TEXT, conf_registerBeforeDate TEXT, conf_mustJoinTelegramChannel TEXT, conf_maxCount TEXT, conf_registerDate TEXT, conf_withdrawLessThan TEXT, conf_ignoreTrxAmount TEXT, conf_walletId TEXT, conf_reset TEXT, conf_initialFreeTurnover TEXT, conf_changeGameld TEXT, conf_changeGameId TEXT, conf_onlyCheckIsDeposited TEXT, conf_maxWithdrawTimeDeposit TEXT, conf_minCount TEXT, conf_fixRT TEXT, conf_showIfAmount TEXT, conf_maxWithdrawTimeAmount TEXT, conf_claimGroup TEXT, conf_rollover TEXT, conf_displayDescriptionOnly TEXT, conf_customBonus TEXT, conf_hidewhenNA TEXT, conf_offUsernames TEXT, conf_initialFreeAmount TEXT, conf_initial_free_limit TEXT, conf_lastWeekTotalDepositPercent TEXT, conf_max_withdraw TEXT, conf_creditLessThan TEXT, conf_resetHour TEXT, conf_displayAngpaoText TEXT, conf_deposit_free_limit TEXT, conf_min_withdraw TEXT);
-  CREATE TABLE IF NOT EXISTS s(username,url,cookies BLOB,session_data BLOB,ua,ip,ok INT DEFAULT 1,last_used_at DATETIME DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(username,url));
-  CREATE TABLE IF NOT EXISTS m(rid INTEGER PRIMARY KEY AUTOINCREMENT,timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,duration_seconds REAL,total_scraped INT,new_bonuses INT,spv REAL,errors INT);
-  CREATE TABLE IF NOT EXISTS l(id INTEGER PRIMARY KEY,timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,level,source,message);
-  """)
+    
+    # 1. Target Sites Table
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS t (
+            url TEXT PRIMARY KEY,
+            merchant_name TEXT,
+            p TEXT,
+            g TEXT,
+            a INT DEFAULT 1,
+            last_scraped_at DATETIME,
+            status TEXT DEFAULT 'active',
+            failure_count INTEGER DEFAULT 0,
+            retest_count INTEGER DEFAULT 0,
+            username TEXT,
+            alts_tried TEXT DEFAULT '[]',
+            manual_verified_at DATETIME,
+            verification_status TEXT DEFAULT 'pending'
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_t_status ON t(status)")
+
+    # 2. Proxy Health Table
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS proxy_health (
+            proxy TEXT PRIMARY KEY,
+            burn_count INTEGER DEFAULT 0,
+            last_burn_ts DATETIME,
+            status TEXT DEFAULT 'active'
+        )
+    """)
+
+    # 3. IP Reputation Cache
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS ip_cache (
+            ip TEXT PRIMARY KEY,
+            score INTEGER,
+            ts DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    # 4. Raw Data Store (Deduplication)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS raw_data (
+            hash TEXT PRIMARY KEY,
+            json_data TEXT
+        )
+    """)
+
+    # 5. Bonuses Table (Core Data)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS b (
+            unique_id TEXT PRIMARY KEY,
+            external_id TEXT,
+            url TEXT,
+            amount REAL,
+            perceived_value REAL,
+            raw_json_hash TEXT,
+            expiration_date DATETIME,
+            fingerprint TEXT,
+            mirrors TEXT,
+            first_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            last_seen_at DATETIME,
+            verified BOOLEAN DEFAULT 0,
+            manual_note TEXT,
+            merchant_name TEXT,
+            bonus_name TEXT,
+            conf_startDate TEXT, conf_max_round TEXT, conf_claimTime TEXT,
+            conf_mobileAppOnly TEXT, conf_registerBeforeDate TEXT, conf_mustJoinTelegramChannel TEXT,
+            conf_maxCount TEXT, conf_registerDate TEXT, conf_withdrawLessThan TEXT,
+            conf_ignoreTrxAmount TEXT, conf_walletId TEXT, conf_reset TEXT,
+            conf_initialFreeTurnover TEXT, conf_changeGameld TEXT, conf_changeGameId TEXT,
+            conf_onlyCheckIsDeposited TEXT, conf_maxWithdrawTimeDeposit TEXT, conf_minCount TEXT,
+            conf_fixRT TEXT, conf_showIfAmount TEXT, conf_maxWithdrawTimeAmount TEXT,
+            conf_claimGroup TEXT, conf_rollover TEXT, conf_displayDescriptionOnly TEXT,
+            conf_customBonus TEXT, conf_hidewhenNA TEXT, conf_offUsernames TEXT,
+            conf_initialFreeAmount TEXT, conf_initial_free_limit TEXT, conf_lastWeekTotalDepositPercent TEXT,
+            conf_max_withdraw TEXT, conf_creditLessThan TEXT, conf_resetHour TEXT,
+            conf_displayAngpaoText TEXT, conf_deposit_free_limit TEXT, conf_min_withdraw TEXT
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_b_fingerprint ON b(fingerprint)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_b_merchant ON b(merchant_name)")
+
+    # 6. Session Persistence
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS s (
+            username TEXT,
+            url TEXT,
+            cookies BLOB,
+            session_data BLOB,
+            ua TEXT,
+            ip TEXT,
+            ok INT DEFAULT 1,
+            last_used_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(username,url)
+        )
+    """)
+
+    # 7. Metrics & Logs
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS m (
+            rid INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            duration_seconds REAL,
+            total_scraped INT,
+            new_bonuses INT,
+            spv REAL,
+            errors INT
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS l (
+            id INTEGER PRIMARY KEY,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            level TEXT,
+            source TEXT,
+            message TEXT
+        )
+    """)
+    
     conn.commit()
 
 def Q(q, a=()):

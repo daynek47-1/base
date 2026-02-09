@@ -28,22 +28,29 @@ def extract_config_fields(bonus_dict):
     Extracts and flattens nested JSON config fields from 'claimconfig' 
     into a flat dictionary prefixed with 'conf_'.
     """
-    claim_config = bonus_dict.get('claimconfig')
-    if isinstance(claim_config, str):
-        try: 
-            claim_config = json.loads(claim_config)
-        except: 
+    try:
+        claim_config = bonus_dict.get('claimconfig')
+        if isinstance(claim_config, str):
+            try: 
+                claim_config = json.loads(claim_config)
+            except json.JSONDecodeError: 
+                claim_config = {}
+        elif not isinstance(claim_config, dict):
             claim_config = {}
-    elif not isinstance(claim_config, dict):
-        claim_config = {}
         
-    flattened_config = {}
-    for key in CONFIGURATION_KEYS:
-        value = claim_config.get(key)
-        if isinstance(value, (list, dict)):
-            value = json.dumps(value)
-        flattened_config[f"conf_{key}"] = str(value) if value is not None else None
-    return flattened_config
+        flattened_config = {}
+        for key in CONFIGURATION_KEYS:
+            value = claim_config.get(key)
+            if isinstance(value, (list, dict)):
+                try:
+                    value = json.dumps(value)
+                except:
+                    value = str(value)
+            flattened_config[f"conf_{key}"] = str(value) if value is not None else None
+        return flattened_config
+    except Exception as e:
+        print(f"Error flattening config: {e}")
+        return {f"conf_{k}": None for k in CONFIGURATION_KEYS}
 
 def map_bonus_to_row(bonus_data, site_url, merchant_name, pv_score, is_new):
     """

@@ -26,6 +26,13 @@ UI_PASS = config_reader.get('SETTINGS', 'ui_pass', fallback='password')
 # Algorithm Defaults
 DEFAULT_MAX_WITHDRAW = config_reader.getfloat('SETTINGS', 'default_max_withdraw', fallback=3776.0)
 
+# Filter Settings (Migrated from filter.py)
+FILTER_MIN_AMOUNT = config_reader.getfloat('FILTERS', 'min_amount', fallback=1.0)
+FILTER_MAX_WITHDRAW_RATIO = config_reader.getfloat('FILTERS', 'max_withdraw_ratio', fallback=30.0)
+FILTER_MAX_ROLLOVER_MULTIPLIER = config_reader.getfloat('FILTERS', 'max_rollover_multiplier', fallback=30.0)
+FILTER_MIN_MAX_WITHDRAW = config_reader.getfloat('FILTERS', 'min_max_withdraw', fallback=1.0)
+FILTER_MAX_MAX_WITHDRAW = config_reader.getfloat('FILTERS', 'max_max_withdraw', fallback=15.0)
+
 def get_proxies():
     """Reads proxy list from proxies.txt."""
     proxy_path = 'in/proxies.txt'

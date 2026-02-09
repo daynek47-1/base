@@ -60,44 +60,6 @@ def create_session(proxy=None):
         session.proxies = {'http': proxy_str, 'https': proxy_str}
     return session
 
-    async def __aenter__(self):
-        self.client = aiohttp.ClientSession(connector=self.connector)
-        return self
-
-    async def __aexit__(self, exc_type, exc, tb):
-        if self.client:
-            await self.client.close()
-
-    async def post_json(self, url, data, cookies=None, proxy=None):
-        """
-        Asynchronous POST request returning JSON.
-        Inherits cookies from the synchronous cloudscraper session.
-        """
-        headers = {'User-Agent': config_module.USER_AGENT}
-        try:
-            # Note: proxy in aiohttp expects a string URL
-            async with self.client.post(
-                url, 
-                json=data, 
-                cookies=cookies, 
-                headers=headers, 
-                proxy=proxy, 
-                timeout=config_module.TIMEOUT
-            ) as response:
-                return await response.json()
-        except Exception as e:
-            # Log specific async errors if needed
-            raise e
-
-def create_session(proxy=None):
-    """Creates a cloudscraper session, optionally with a proxy."""
-    session = cloudscraper.create_scraper()
-    session.headers.update({'User-Agent': config_module.USER_AGENT})
-    if proxy:
-        proxy_str = proxy if '://' in proxy else f"http://{proxy}"
-        session.proxies = {'http': proxy_str, 'https': proxy_str}
-    return session
-
 def get_next_healthy_proxy(api_key):
     """Get next healthy proxy from DB, verifying via AbuseIPDB."""
     while True:
