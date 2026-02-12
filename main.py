@@ -181,6 +181,9 @@ async def main_async():
             if saved_user:
                 for user, pwd in creds:
                     if user == saved_user: return (url, user, pwd)
+            if not creds:
+                print(f"[*] Warning: No credentials found for url: {url}")
+                return (url, None, None) # Or handle this as an error
             return (url, creds[0][0], creds[0][1])
 
         tasks_list = [get_task_for_url(url, credentials) for url in urls]
