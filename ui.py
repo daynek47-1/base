@@ -320,7 +320,7 @@ def update_dashboard(data):
         f"{format_metric(r5)} {format_metric(r10)} {format_metric(r20)} {format_metric(r50)} {format_metric(r100)} "
         f"[{cumulative_color}]{int(cumulative_rate):03d}%[/] "
         f"[gold1]{yield_val:04.1f}%[/]"
-        f"{site_color}💎{site_new_bonuses:d}|{total_new_bonuses:02d}{site_end}"
+        f"{site_color}💎{site_new_bonuses:02d}|{total_new_bonuses:02d}{site_end}"
         f"⏱️ [{eta_color}]{time_str}[/]"
         f"{mem_icon}🌐[bright_white]{site_url}[/]"
     )

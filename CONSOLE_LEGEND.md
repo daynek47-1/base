@@ -14,7 +14,7 @@ This document defines the fields in the single-line status updates produced by t
 | **R100** | `51` | Success rate (%) over the last **100** attempts (Baseline). |
 | **Cumulative**| `69%` | Overall success rate for the entire session. |
 | **Yield** | `20.3%` | **Value Yield**: `(Total Bonuses Found / Total Processed) * 100`. |
-| **Bonuses** | `💎0\|113` | `Bonuses on this site` **\|** `Total bonuses found this run`. |
+| **Bonuses** | `💎0\|113` | new bonuses greater than 0 | new bonuses greater than zero total this run. |
 | **Timing** | `⏱️ 0m...` | Estimated time remaining (ETA). **Note:** This is the only field preceded by a visible space separator (after the emoji). |
 | **Target** | `🌐zomb...` | The domain URL currently being scraped. |
 
